@@ -1,0 +1,39 @@
+{
+  "seed": 1,
+  "panels": {
+    "LASSO": [
+      "feat_0000",
+      "feat_0020",
+      "feat_0040",
+      "feat_0060",
+      "feat_0080",
+      "feat_0100",
+      "feat_0120",
+      "feat_0140",
+      "feat_0160",
+      "feat_0180"
+    ],
+    "ElasticNet": [
+      "feat_0000",
+      "feat_0020",
+      "feat_0040",
+      "feat_0060",
+      "feat_0080",
+      "feat_0100",
+      "feat_0107",
+      "feat_0114",
+      "feat_0120",
+      "feat_0140",
+      "feat_0160",
+      "feat_0178",
+      "feat_0180",
+      "feat_0467",
+      "feat_0471",
+      "feat_0472",
+      "feat_0474",
+      "feat_1201",
+      "feat_1598",
+      "feat_1650"
+    ]
+  }
+}

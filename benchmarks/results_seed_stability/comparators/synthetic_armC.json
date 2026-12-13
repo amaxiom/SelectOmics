@@ -1,0 +1,446 @@
+{
+  "tier": "synthetic",
+  "arm": "armC",
+  "meta": {
+    "target": "Label",
+    "n_features": 2000,
+    "n_samples": 100
+  },
+  "truth": [
+    "feat_0000",
+    "feat_0020",
+    "feat_0040",
+    "feat_0060",
+    "feat_0080",
+    "feat_0100",
+    "feat_0120",
+    "feat_0140",
+    "feat_0160",
+    "feat_0180"
+  ],
+  "runs": [
+    {
+      "seed": 1,
+      "panels": {
+        "LASSO": [
+          "feat_0000",
+          "feat_0020",
+          "feat_0040",
+          "feat_0060",
+          "feat_0080",
+          "feat_0100",
+          "feat_0120",
+          "feat_0140",
+          "feat_0160",
+          "feat_0180",
+          "feat_0467",
+          "feat_1895"
+        ],
+        "ElasticNet": [
+          "feat_0000",
+          "feat_0020",
+          "feat_0040",
+          "feat_0060",
+          "feat_0080",
+          "feat_0089",
+          "feat_0100",
+          "feat_0107",
+          "feat_0114",
+          "feat_0120",
+          "feat_0140",
+          "feat_0160",
+          "feat_0163",
+          "feat_0177",
+          "feat_0180",
+          "feat_0467",
+          "feat_0472",
+          "feat_0474",
+          "feat_0540",
+          "feat_0728",
+          "feat_1201",
+          "feat_1581",
+          "feat_1599",
+          "feat_1888",
+          "feat_1895"
+        ]
+      }
+    },
+    {
+      "seed": 2,
+      "panels": {
+        "LASSO": [
+          "feat_0000",
+          "feat_0020",
+          "feat_0040",
+          "feat_0060",
+          "feat_0080",
+          "feat_0100",
+          "feat_0120",
+          "feat_0140",
+          "feat_0160",
+          "feat_0180",
+          "feat_0467",
+          "feat_1895"
+        ],
+        "ElasticNet": [
+          "feat_0000",
+          "feat_0020",
+          "feat_0040",
+          "feat_0060",
+          "feat_0080",
+          "feat_0089",
+          "feat_0100",
+          "feat_0107",
+          "feat_0114",
+          "feat_0120",
+          "feat_0140",
+          "feat_0160",
+          "feat_0163",
+          "feat_0177",
+          "feat_0180",
+          "feat_0467",
+          "feat_0472",
+          "feat_0474",
+          "feat_0540",
+          "feat_0728",
+          "feat_1201",
+          "feat_1581",
+          "feat_1599",
+          "feat_1888",
+          "feat_1895"
+        ]
+      }
+    },
+    {
+      "seed": 3,
+      "panels": {
+        "LASSO": [
+          "feat_0000",
+          "feat_0020",
+          "feat_0040",
+          "feat_0060",
+          "feat_0080",
+          "feat_0100",
+          "feat_0120",
+          "feat_0140",
+          "feat_0160",
+          "feat_0180",
+          "feat_0467",
+          "feat_1895"
+        ],
+        "ElasticNet": [
+          "feat_0000",
+          "feat_0020",
+          "feat_0040",
+          "feat_0060",
+          "feat_0080",
+          "feat_0089",
+          "feat_0100",
+          "feat_0107",
+          "feat_0114",
+          "feat_0120",
+          "feat_0140",
+          "feat_0160",
+          "feat_0163",
+          "feat_0177",
+          "feat_0180",
+          "feat_0467",
+          "feat_0472",
+          "feat_0474",
+          "feat_0540",
+          "feat_0728",
+          "feat_1201",
+          "feat_1581",
+          "feat_1599",
+          "feat_1888",
+          "feat_1895"
+        ]
+      }
+    },
+    {
+      "seed": 4,
+      "panels": {
+        "LASSO": [
+          "feat_0000",
+          "feat_0020",
+          "feat_0040",
+          "feat_0060",
+          "feat_0080",
+          "feat_0100",
+          "feat_0120",
+          "feat_0140",
+          "feat_0160",
+          "feat_0180",
+          "feat_0467",
+          "feat_1895"
+        ],
+        "ElasticNet": [
+          "feat_0000",
+          "feat_0020",
+          "feat_0040",
+          "feat_0060",
+          "feat_0080",
+          "feat_0089",
+          "feat_0100",
+          "feat_0107",
+          "feat_0114",
+          "feat_0120",
+          "feat_0140",
+          "feat_0160",
+          "feat_0163",
+          "feat_0177",
+          "feat_0180",
+          "feat_0467",
+          "feat_0472",
+          "feat_0474",
+          "feat_0540",
+          "feat_0728",
+          "feat_1201",
+          "feat_1581",
+          "feat_1599",
+          "feat_1888",
+          "feat_1895"
+        ]
+      }
+    },
+    {
+      "seed": 5,
+      "panels": {
+        "LASSO": [
+          "feat_0000",
+          "feat_0020",
+          "feat_0040",
+          "feat_0060",
+          "feat_0080",
+          "feat_0100",
+          "feat_0120",
+          "feat_0140",
+          "feat_0160",
+          "feat_0180",
+          "feat_0467",
+          "feat_1895"
+        ],
+        "ElasticNet": [
+          "feat_0000",
+          "feat_0020",
+          "feat_0040",
+          "feat_0060",
+          "feat_0080",
+          "feat_0089",
+          "feat_0100",
+          "feat_0107",
+          "feat_0114",
+          "feat_0120",
+          "feat_0140",
+          "feat_0160",
+          "feat_0163",
+          "feat_0177",
+          "feat_0180",
+          "feat_0467",
+          "feat_0472",
+          "feat_0474",
+          "feat_0540",
+          "feat_0728",
+          "feat_1201",
+          "feat_1581",
+          "feat_1599",
+          "feat_1888",
+          "feat_1895"
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "LASSO": {
+      "panel_sizes": [
+        12,
+        12,
+        12,
+        12,
+        12
+      ],
+      "mean_overlap_coefficient": 1.0,
+      "distinct_features": 12,
+      "recurrence": {
+        "5": 12,
+        "4": 0,
+        "3": 0,
+        "2": 0,
+        "1": 0
+      },
+      "recurrent_set_size": 12,
+      "panel_size_mean": 12.0,
+      "panel_size_range": [
+        12,
+        12
+      ],
+      "core_size": 12,
+      "union_size": 12,
+      "core_fraction_of_mean_panel": 1.0,
+      "mean_pairwise_jaccard": 1.0,
+      "kuncheva_across_seeds": 1.0,
+      "core": [
+        "feat_0000",
+        "feat_0020",
+        "feat_0040",
+        "feat_0060",
+        "feat_0080",
+        "feat_0100",
+        "feat_0120",
+        "feat_0140",
+        "feat_0160",
+        "feat_0180",
+        "feat_0467",
+        "feat_1895"
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ground_truth": {
+        "per_seed": [
+          {
+            "precision": 0.833,
+            "recall": 1.0,
+            "f1": 0.909
+          },
+          {
+            "precision": 0.833,
+            "recall": 1.0,
+            "f1": 0.909
+          },
+          {
+            "precision": 0.833,
+            "recall": 1.0,
+            "f1": 0.909
+          },
+          {
+            "precision": 0.833,
+            "recall": 1.0,
+            "f1": 0.909
+          },
+          {
+            "precision": 0.833,
+            "recall": 1.0,
+            "f1": 0.909
+          }
+        ],
+        "core": {
+          "precision": 0.833,
+          "recall": 1.0,
+          "f1": 0.909
+        },
+        "recurrent_set": {
+          "precision": 0.833,
+          "recall": 1.0,
+          "f1": 0.909
+        }
+      }
+    },
+    "ElasticNet": {
+      "panel_sizes": [
+        25,
+        25,
+        25,
+        25,
+        25
+      ],
+      "mean_overlap_coefficient": 1.0,
+      "distinct_features": 25,
+      "recurrence": {
+        "5": 25,
+        "4": 0,
+        "3": 0,
+        "2": 0,
+        "1": 0
+      },
+      "recurrent_set_size": 25,
+      "panel_size_mean": 25.0,
+      "panel_size_range": [
+        25,
+        25
+      ],
+      "core_size": 25,
+      "union_size": 25,
+      "core_fraction_of_mean_panel": 1.0,
+      "mean_pairwise_jaccard": 1.0,
+      "kuncheva_across_seeds": 1.0,
+      "core": [
+        "feat_0000",
+        "feat_0020",
+        "feat_0040",
+        "feat_0060",
+        "feat_0080",
+        "feat_0089",
+        "feat_0100",
+        "feat_0107",
+        "feat_0114",
+        "feat_0120",
+        "feat_0140",
+        "feat_0160",
+        "feat_0163",
+        "feat_0177",
+        "feat_0180",
+        "feat_0467",
+        "feat_0472",
+        "feat_0474",
+        "feat_0540",
+        "feat_0728",
+        "feat_1201",
+        "feat_1581",
+        "feat_1599",
+        "feat_1888",
+        "feat_1895"
+      ],
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ground_truth": {
+        "per_seed": [
+          {
+            "precision": 0.4,
+            "recall": 1.0,
+            "f1": 0.571
+          },
+          {
+            "precision": 0.4,
+            "recall": 1.0,
+            "f1": 0.571
+          },
+          {
+            "precision": 0.4,
+            "recall": 1.0,
+            "f1": 0.571
+          },
+          {
+            "precision": 0.4,
+            "recall": 1.0,
+            "f1": 0.571
+          },
+          {
+            "precision": 0.4,
+            "recall": 1.0,
+            "f1": 0.571
+          }
+        ],
+        "core": {
+          "precision": 0.4,
+          "recall": 1.0,
+          "f1": 0.571
+        },
+        "recurrent_set": {
+          "precision": 0.4,
+          "recall": 1.0,
+          "f1": 0.571
+        }
+      }
+    }
+  }
+}
