@@ -301,7 +301,7 @@ Steps 1 and 2 have no auto-skip: they run whenever enabled. Every step passes th
 
 The floor throughout is `min(config.min_features_floor, n_features_in)`, capped further at the consensus ceiling (see METHODS_GUIDE, Minimum-feature floor).
 
-**Steps 2 and 3** share `relax_consensus_intersection` in `utils/helpers.py`. It intersects one integer vote array per stage, starting at `required = n_models` (unanimity) and lowering `required` by one until the intersection reaches the floor, stopping early if the next rung would fall below `config.min_consensus`. Outcomes are `consensus`, `relaxed`, `consensus_limited`, or `rank_average`; each carries `votes_required`, `agreement` and `agreement_label`.
+**Steps 2 and 3** share `relax_consensus_intersection` in `utils/helpers.py`. It intersects one integer vote array per stage, starting at `required = n_models` (unanimity) and lowering `required` by one until the intersection reaches the floor, stopping early if the next rung would fall below `config.min_consensus`. Outcomes are `consensus`, `relaxed`, `floor_nearest`, `consensus_limited`, `union`, or `rank_average`; each carries `votes_required`, `agreement` and `agreement_label`. `floor_nearest` means the floor fell between two rungs and the stricter one was nearer it, so the panel is deliberately shorter than the floor and never shorter than half of it. `union` and `rank_average` do not take an agreement band, for the reasons in the Methods Guide.
 
 Rank-averaging is reachable only when the ceiling is zero, that is when no feature was selected by any replicate in every stage. It ranks within the union of features that received a vote somewhere, stepping outside that pool only if it cannot fill the request.
 
@@ -383,7 +383,8 @@ Steps at or before `last_completed` are skipped; later steps run normally. `load
 | `output_format` | In `{'csv', 'tsv', 'excel', 'parquet', 'hdf5', 'feather', 'json'}` |
 | `plot_format` | In `{'png', 'svg', 'pdf', 'tiff', 'jpeg'}` |
 | `excel_output_engine` | In `{'openpyxl', 'xlsxwriter'}` |
-| `test_size` | `0.0 < test_size < 1.0` |
+| `test_size` | `0.0 < test_size < 1.0`, ignored when `select_on_all_data` |
+| `select_on_all_data` | If `True`, requires `enable_nested_cv=True`; forces `enable_final_test_evaluation` to `False` |
 | `n_consensus_models` | `>= 1` |
 | `min_consensus` | `None`, or `0.0 < x <= 1.0` |
 | `stability_threshold` | `0.0 < x <= 1.0` |

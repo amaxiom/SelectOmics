@@ -193,7 +193,11 @@ The example shows why balanced accuracy (0.494) sits well below overall accuracy
 
 ### Confidence intervals
 
-Bootstrap 95% confidence intervals on AUC are not stored in this JSON; they live in `feature_set_validation.*` and the `validation_comparison.*` figure (Section 6). CI width is the single most useful reliability indicator on small datasets.
+Every held-out score in this JSON now carries its own 95% interval as `<name>_ci_lower` and `<name>_ci_upper`, obtained by resampling the test rows with replacement and recomputing the metric with the model held fixed (`ci_method` records this, `ci_n_bootstrap` the resample count). So `test_auc_macro` reads alongside `test_auc_macro_ci_lower` and `test_auc_macro_ci_upper`, and the same holds for accuracy, balanced accuracy, the macro and weighted precision, recall and F1, and every per-class figure. Read the width before the point estimate: on 130 test rows a macro AUC interval is routinely 0.05 wide, which is larger than most of the differences between methods reported anywhere in `BENCHMARKS.md`.
+
+The *validation* intervals are a different thing and live in `feature_set_validation.*` and the `validation_comparison.*` figure (Section 6): bootstrap gives a percentile interval over its own resamples, while cross-validation and leave-one-out give a normal approximation over folds that share training rows and are therefore narrower than the truth. Each result records which it used in `ci_method`. CI width is the single most useful reliability indicator on small datasets.
+
+Four outputs carry no interval on purpose: `final_features`, `achieved_agreement`, `feature_reduction_pct` and the per-class `_support` counts. These are observed properties of this run, not estimates of a population quantity, and an interval on "16 features were selected" would be a category error.
 
 ---
 
@@ -418,7 +422,7 @@ If a step's consensus AUC diverges from the reference by more than roughly 0.05:
 
 1. Check `Features_Removed` for that step in `pipeline_summary.*`; large removals are the usual cause.
 2. Check the sample-size diagnostics (Section 8); small n makes the consensus sensitive to which features survive.
-3. Raise `min_features_floor`. This, not any agreement setting, is what determines panel size: each step relaxes its vote requirement until the floor is met. Check `agreement_label` afterwards to see what the larger panel cost you in agreement.
+3. Raise `min_features_floor`. On wide inputs this, not any agreement setting, is what determines panel size: each step relaxes its vote requirement until the floor is met. Check `agreement_label` afterwards to see what the larger panel cost in agreement. On narrow inputs the floor may not be the binding constraint at all: if the step reports `consensus_limited`, `min_consensus` stopped the descent before the floor was reached, and the floor is not what to change (Section 9).
 
 ---
 
@@ -518,6 +522,9 @@ for key in ('step1', 'step2', 'step3'):
 - **`skipped = True`**: Step 3 is skipped (pass-through) when disabled or when fewer than `MIN_FEATURES_FOR_RFECV = 30` features remain; Steps 1 and 2 skip only when disabled. A skipped step passes its input through unchanged, so its row in `pipeline_summary.*` repeats the previous feature count.
 - **`consensus_outcome = 'consensus_limited'`**: the descent from unanimity was stopped by `min_consensus` before `min_features_floor` was reached. The panel is smaller than you asked for but better supported than a relaxed one would be. Lower `min_consensus` if you want the larger panel.
 - **`consensus_outcome = 'rank_average'`**: no feature was selected by any replicate in every stage, so there was no consensus evidence to aggregate and the step fell back to rank-averaging within the voted pool. Treat that panel as provisional and check the step's diagnostic plots.
+- **`consensus_outcome = 'union'` with `agreement_label = 'within one stage only'`**: the panel came from the union rung beneath the intersection ladder, which you reached by setting `allow_union_rung=True`. The agreement fraction beside it is replicate agreement inside whichever single stage satisfied the rung, not agreement between the stages, so it is not comparable with the fraction an intersection rung reports and should not be quoted as a consensus level. Check the panel size against what the intersection would have given: under logistic regression and support vector machines the union ladder is flat, and the flag has been measured taking a panel from 3 features to 582 (`benchmarks/ALGORITHM_VERIFICATION.md` section 4).
+- **`consensus_outcome = 'floor_nearest'`**: the feature floor fell between two vote levels, and the level below it overshot the floor by more than the level above it fell short, so the smaller panel was returned deliberately. The panel is smaller than `min_features_floor` by design and never smaller than half of it. Reachable only when `min_consensus` is `None` or low enough for the descent to get that far; at the default of 0.4 the brake stops first and this outcome does not arise.
+- **`consensus_outcome = 'consensus_limited'` with a panel shorter than your floor, on narrow data**: this is the common and correct outcome when the floor asks for more features than the data supports, and it is the pipeline saying so rather than padding the panel out to the number you asked for. Measured on synthetic data with 10 informative features among 2000 at the shipped defaults, the panel returned this way was the best rung on the whole ladder on one scenario (precision 1.000, recall 1.000, cross-seed Kuncheva 1.000 on five seeds) and one rung looser than the best on the other (precision 0.799 against 0.964 available). If the panel is longer than the biology you expect, raise `min_consensus` to 0.6 so the descent stops a rung earlier, which recovered the best rung on the second scenario; lowering `min_features_floor` is the weaker lever here, because the floor was not what bound. `benchmarks/CONSENSUS_RULE_POLARITY.md` section 7 has the tables, and a correction to an earlier version of this entry which blamed the floor.
 
 ---
 

@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import shutil
 import tempfile
 import urllib.error
@@ -71,10 +72,47 @@ VARIANT = "Aligned"
 _BASE = (f"https://huggingface.co/datasets/{REPO}/resolve/{REVISION}"
          f"/Main_Dataset/Classification_datasets")
 
-COHORTS: Tuple[str, ...] = ("GBM", "OV", "LGG")
+COHORTS: Tuple[str, ...] = ("GBM", "OV", "LGG", "COAD", "BRCA")
 LAYERS: Tuple[str, ...] = ("miRNA", "mRNA", "Methy", "CNV")
 
 CACHE_DIR = Path(__file__).resolve().parent / ".mlomics_cache"
+
+# Features whose gene identity cannot be confirmed.
+#
+# GBM, OV and LGG carry mRNA features named ZZZ<number> or ZZEF<number>, about
+# 12% of each, which do not resolve to any HGNC symbol. COAD and BRCA carry
+# none.
+#
+# ZZZ3 and ZZEF1 ARE real genes and must survive the filter, which is why the
+# pattern alone is not enough and CONFIRMED_ZZ exists. The clean cohorts settle
+# it empirically: COAD contains exactly ZZZ3 and ZZEF1 and nothing else
+# matching, BRCA contains only ZZEF1, while the affected cohorts also carry
+# ZZEF2, ZZZ4, ZZZ9 and so on, none of which are HGNC symbols.
+#
+# They are not fabricated. On LGG mRNA their correlation structure and
+# distribution shape are indistinguishable from named genes, so they are real
+# measurements whose symbol was lost upstream. What cannot be confirmed is the
+# gene, not the data.
+#
+# They are dropped by default anyway, because a feature that cannot be mapped
+# to a gene cannot be validated, assayed or acted on, and a panel is only worth
+# what can be done with it. Measured on LGG mRNA across ten folds, dropping
+# them costs nothing: SelectOmics returns 18.1 features against 17.6, at AUC
+# 0.9877 against 0.9866 and stability 0.557 against 0.552, and no method's AUC
+# moves by more than 0.0011.
+#
+# Pass named_only=False to load the published feature space unchanged, which is
+# what the numbers in BENCHMARKS.md section 5 were produced from.
+UNCONFIRMED_NAME = re.compile(r"^(?:ZZZ|ZZEF)\d+$")
+
+# The two real HGNC symbols the pattern would otherwise catch.
+CONFIRMED_ZZ = frozenset({"ZZZ3", "ZZEF1"})
+
+
+def is_confirmed_gene(name: str) -> bool:
+    """False for an identifier that resolves to no known gene."""
+    name = str(name)
+    return name in CONFIRMED_ZZ or not UNCONFIRMED_NAME.match(name)
 
 # filename -> (sha256, size_bytes), recorded from the pinned revision and
 # checked after every download. A mismatch means the file was corrupted or
@@ -110,6 +148,26 @@ _MANIFEST: Dict[str, Tuple[str, int]] = {
         ('e9e4fe5e30f437c66dac03ae597354d3c085713d11c5c954aa768d8cbdd0be77', 31406867),
     'OV_miRNA_aligned.csv':
         ('5fb26e1db5c02679af13f9983e182983e54c695a95a999298e2cf08594389a2e', 704106),
+    'COAD_CNV_aligned.csv':
+        ('7f2d226200e20e993cbc89d614d9a4eede913735d93d0c4cf8deda7e40524956', 53353020),
+    'COAD_Methy_aligned.csv':
+        ('77dca4b17b5c5e897ebfa4813ad9bc2eb39c733eef958eb67a79cc04fc63bc71', 53182140),
+    'COAD_label_num.csv':
+        ('2e81d52ed308827abb1e114ce52ea2d9e6eff1fc19184dbad2a30998db753716', 526),
+    'COAD_mRNA_aligned.csv':
+        ('4c9e12666b03bfa68c755048157367931076ffcf6026bdfae491f6acbd7eddd8', 53893548),
+    'COAD_miRNA_aligned.csv':
+        ('1150fc0bb056f56bfb7f21e453208ea5d68b9c779ec35e77c00d9d587a8b4ca5', 1359747),
+    'BRCA_CNV_aligned.csv':
+        ('d8c65e56cfacde5a9d7a1efdb3f88fc1c74f95c1a78b92b41e995830773ce98c', 137464275),
+    'BRCA_Methy_aligned.csv':
+        ('54396eb294aef953c52b9b6bdff841b771bb854b49af6ddbd5fa325905f5ec2d', 137888583),
+    'BRCA_label_num.csv':
+        ('602ab2bc46fe744dc3ecd0a7cd00c369e1b738c77a82ac67a2902e05217b8230', 1348),
+    'BRCA_mRNA_aligned.csv':
+        ('6774e50ab9c5f328361cd0fab606a6ce078e83092bbe6b1f94be3885c6a3484a', 138997612),
+    'BRCA_miRNA_aligned.csv':
+        ('938c75305047461587aba59d83bbe6276562147f4f9b722a5f8b22e4bd8ea3a6', 2394817),
 }
 
 
@@ -218,19 +276,40 @@ def labels_path(cohort: str, verbose: bool = True) -> Path:
 TARGET = "Label"
 
 
-def load_layer(cohort: str, layer: str, verbose: bool = True) -> pd.DataFrame:
-    """One layer as published: rows are features, columns are patients."""
-    return pd.read_csv(layer_path(cohort, layer, verbose), index_col=0)
+def load_layer(cohort: str, layer: str, verbose: bool = True,
+               named_only: bool = True) -> pd.DataFrame:
+    """
+    One layer as published: rows are features, columns are patients.
+
+    With ``named_only`` (the default), features whose gene identity cannot be
+    confirmed are dropped; see ``UNCONFIRMED_NAME``. The cached file is never
+    modified, so its checksum still matches the pinned revision and passing
+    ``named_only=False`` returns the published feature space unchanged.
+    """
+    df = pd.read_csv(layer_path(cohort, layer, verbose), index_col=0)
+    if not named_only:
+        return df
+
+    keep = [is_confirmed_gene(i) for i in df.index]
+    dropped = len(keep) - sum(keep)
+    if dropped and verbose:
+        print(f"  {cohort} {layer}: dropped {dropped} of {len(keep)} features "
+              f"whose gene identity is unconfirmed")
+    return df.loc[keep]
 
 
-def build_input(cohort: str, layer: str, verbose: bool = True) -> pd.DataFrame:
+def build_input(cohort: str, layer: str, verbose: bool = True,
+                named_only: bool = True) -> pd.DataFrame:
     """
     One layer as SelectOmics wants it: rows are samples, columns are features.
 
     Feature names carry a layer suffix so a merged matrix can be broken back
     down by layer. The label column is attached last.
+
+    ``named_only`` is passed through to ``load_layer``; it defaults to dropping
+    features whose gene identity cannot be confirmed.
     """
-    raw = load_layer(cohort, layer, verbose)
+    raw = load_layer(cohort, layer, verbose, named_only=named_only)
     df = raw.T.reset_index(drop=True)
     df.columns = [f"{c}_{layer}" for c in df.columns]
     labels = pd.read_csv(labels_path(cohort, verbose))
@@ -244,16 +323,20 @@ def build_input(cohort: str, layer: str, verbose: bool = True) -> pd.DataFrame:
     return df
 
 
-def build_merged(cohort: str, verbose: bool = True) -> pd.DataFrame:
+def build_merged(cohort: str, verbose: bool = True,
+                 named_only: bool = True) -> pd.DataFrame:
     """
     All four layers of one cohort, joined on sample, plus the label column.
 
     The layers are sample-aligned upstream, so this is a positional
     concatenation; the row count is checked against the labels once.
+
+    ``named_only`` is passed through to ``load_layer``; it defaults to dropping
+    features whose gene identity cannot be confirmed.
     """
     frames = []
     for layer in LAYERS:
-        raw = load_layer(cohort, layer, verbose)
+        raw = load_layer(cohort, layer, verbose, named_only=named_only)
         part = raw.T.reset_index(drop=True)
         part.columns = [f"{c}_{layer}" for c in part.columns]
         frames.append(part)
@@ -275,19 +358,21 @@ def build_merged(cohort: str, verbose: bool = True) -> pd.DataFrame:
     return df
 
 
-def merged_csv(cohort: str, dest: Path = None, verbose: bool = True) -> Path:
+def merged_csv(cohort: str, dest: Path = None, verbose: bool = True,
+               named_only: bool = True) -> Path:
     """
     Write the merged matrix to CSV and return its path, building it if absent.
 
     Used by the benchmark harnesses, which take a file path rather than a
-    frame.
+    frame. An existing file at ``dest`` is reused as-is, so a path written
+    under one ``named_only`` setting must not be reused under the other.
     """
     dest = Path(dest) if dest else CACHE_DIR / f"{cohort}_merged.csv"
     if dest.exists():
         return dest
     if verbose:
         print(f"  building {dest.name} from the four {cohort} layers ...")
-    build_merged(cohort, verbose).to_csv(dest, index=False)
+    build_merged(cohort, verbose, named_only=named_only).to_csv(dest, index=False)
     return dest
 
 

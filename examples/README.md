@@ -125,8 +125,8 @@ possible.
 The data is published by the MLOmics authors under CC-BY-4.0. If you use it,
 cite their paper as well as this package:
 
-> MLOmics: Cancer Multi-Omics Database for Machine Learning.
-> *Scientific Data* (2025). doi:10.1038/s41597-025-05235-x
+> Yang Z, *et al.* (2025). MLOmics: Cancer Multi-Omics Database for Machine
+> Learning. *Scientific Data* **12**, 913. doi:10.1038/s41597-025-05235-x
 
 ## Reproducing
 

@@ -10,7 +10,7 @@ This guide covers version 0.7.1, a pre-release. Author: Amanda S Barnard. Python
 
 Use it when a short, defensible panel is the deliverable. The evidence, from `benchmarks/BENCHMARKS.md`:
 
-- **Precision 0.970**, against 0.501 for LASSO, 0.555 for SHAP and 0.232 for ElasticNet.
+- **Precision 0.970** at the default `algorithm="XGB"`, against 0.501 for LASSO, 0.555 for SHAP and 0.232 for ElasticNet. Precision is the most classifier-dependent figure in this list: on the same scenarios `"RF"` reaches a higher F1, 0.830 against 0.804, by the opposite route, precision 0.748 at recall 0.967 on a panel of 14.4 instead of 8.2. See `benchmarks/ALGORITHM_VERIFICATION.md`.
 - **It does not invent signal.** On a null control with no informative features, it returns 5.8 false positives against LASSO's 53.6 and ElasticNet's 180.
 - **The lead grows with p**: F1 0.915 at p of 5 000 or more, against 0.553 for the next-best method.
 - **On real data it concedes almost nothing**: 18 features from 34 021 on TCGA lower-grade glioma at AUC 0.9885, against the best method's 0.9891.
@@ -38,7 +38,16 @@ Do not use it when sensitivity is the objective (recall 0.730, against LASSO's 0
 
 ## Installation
 
-SelectOmics is a pre-release and is not yet on PyPI. Install it from GitHub.
+SelectOmics is a pre-release. Install it from PyPI, where it is published as the
+beta `0.7.1b1`, or from GitHub.
+
+### From PyPI
+
+```bash
+pip install --pre SelectOmics
+```
+
+`--pre` is what allows pip to install a pre-release. Without it pip takes the newest final release, and there is not one yet.
 
 ### From GitHub
 
@@ -238,10 +247,11 @@ The table below lists every configuration field with its default and description
 | `create_visualizations` | `True` | Generate and save all diagnostic plots. |
 | `plot_format` | `"png"` | Format for saved figures: `png`, `svg`, `pdf`, `tiff`, `jpeg`. `jpeg` uses quality 95; all others use 300 DPI. |
 | `verbose` | `False` | Print step-by-step progress and summary tables through the logger. |
-| `algorithm` | `"XGB"` | Primary classifier used throughout: `LR`, `XGB`, `RF`, `SVM`. Auto-switched to `XGB` if NaNs are present and `algorithm` is `LR` or `SVM`. |
+| `algorithm` | `"XGB"` | Primary classifier used throughout: `LR`, `XGB`, `RF`, `SVM`. Auto-switched to `XGB` if NaNs are present and `algorithm` is `LR` or `SVM`. **`"SVM"` is not recommended**: on the benchmark it reaches F1 0.522, below SHAP at 0.604 and LASSO at 0.549, so the pipeline is beaten by the methods it is meant to improve on. `"XGB"` 0.810, `"RF"` 0.808 and `"LR"` 0.747 all clear them. See `benchmarks/ALGORITHM_VERIFICATION.md` section 8. |
 | `n_consensus_models` | `10` | Number of bootstrap-seeded consensus models per selection step. Higher counts improve stability at proportionally higher runtime. Must be `>= 1`. |
 | `random_seed` | `42` | Master seed for all stochastic operations (split, CV shuffles, model init, bootstrap sampling). |
-| `test_size` | `0.25` | Fraction of samples reserved for the held-out, stratified test set. Must be in `(0.0, 1.0)`. |
+| `test_size` | `0.25` | Fraction of samples reserved for the held-out, stratified test set. Must be in `(0.0, 1.0)`. Ignored when `select_on_all_data=True`. |
+| `select_on_all_data` | `False` | Select on every row and hold nothing back. The rows a split excludes are the largest measured source of churn in which features the panel contains: putting them back raised the share recurring across five seeds from 35.7% to 62.5% on one cohort and 12.5% to 52.9% on another. Requires `enable_nested_cv=True`, which then supplies the performance estimate; `enable_final_test_evaluation` is switched off automatically. Expect a panel 30% to 50% longer. |
 | `cv_splits` | `None` | Number of stratified CV folds. `None` triggers automatic selection (see below). If set explicitly, must be `>= 2` and is clamped to `[min_cv_splits, max_cv_splits]`. |
 | `min_cv_splits` | `3` | Lower bound for automatic CV fold selection. Must be `>= 2`. |
 | `max_cv_splits` | `20` | Upper bound for automatic CV fold selection. Must be `>= min_cv_splits`. |
@@ -267,7 +277,8 @@ The table below lists every configuration field with its default and description
 | `calibrate_probabilities` | `False` | Wrap the final model in `CalibratedClassifierCV` (isotonic regression) before the test evaluation. Adds one inner CV pass. Recommended when predicted probabilities (not just rank order) are used downstream. |
 | `enable_nested_cv` | `False` | When `True`, `run()` finishes with nested CV (also callable directly as `run_nested_cv()`): each outer fold reruns every enabled step, validation and the recommendation, then scores every step's panel on the held-out fold. Adds roughly `outer_cv_splits` full runs. |
 | `outer_cv_splits` | `5` | Number of outer folds for nested CV. Must be `>= 2`. |
-| `enable_holdout_ranking` | `False` | When `True`, the recommendation ranks the steps on folds held out of the **training** split instead of on validation that shares its samples with selection. Costs one extra run of the selection steps per fold. The test split is untouched either way. Off by default for a measured reason: an AUC ranking at n << p turns on noise and favours larger panels, so on seven datasets it changed three choices and each was worse on ground truth (`BENCHMARKS.md`, section 8). Switch it on when predictive AUC on new samples is the deliverable rather than a short panel. |
+| `metric_ci_bootstrap` | `2000` | Resamples behind each 95% confidence interval on a held-out metric. Every score in `final_test['metrics']` carries `<name>_ci_lower` and `<name>_ci_upper`: AUC, accuracy, balanced accuracy, macro and weighted precision, recall and F1, and the per-class versions. The test **rows** are resampled with replacement and the metric recomputed; the model is not refitted, so the cost is seconds (about 7 s at 2 000 resamples on 132 rows) rather than a retrain. Structural outputs (`final_features`, `achieved_agreement`, `feature_reduction_pct`, the per-class `_support` counts) deliberately carry no interval, because they are properties of the run rather than estimates of a population quantity. Set `0` to skip the intervals; the point estimates are unchanged and the `ci_*` keys report `None`. |
+| `enable_holdout_ranking` | `False` | When `True`, the recommendation ranks the steps on folds held out of the **training** split instead of on validation that shares its samples with selection. Costs one extra run of the selection steps per fold. The test split is untouched either way. Off by default for a measured reason, and the reason is a regime rather than a verdict. On seven datasets it changed three choices and each was worse on ground truth, because an AUC ranking at n << p turns on noise and noise favours the larger panel (`BENCHMARKS.md`, section 8); five of those seven are synthetic, where Steps 1 and 2 leave about 8 features and Step 3 self-skips. Where Step 3 does run, it is the better ranking: on GBM and OV miRNA across five seeds it delivered one step every time against two or three under the default, and gained 0.0078 and 0.0241 mean held-out AUC (`BENCHMARKS.md`, section 10.7). Switch it on when Step 3 runs and the delivered step moves between seeds, or when predictive AUC on new samples is the deliverable rather than a short panel: on those cohorts it returns 93 to 116 features instead of 5 to 14. |
 | `holdout_ranking_splits` | `5` | Number of ranking folds taken from the training split. Must be `>= 2`, and is lowered to the smallest class size when that is smaller. Fewer folds train each fold on less data, which makes the later steps look more aggressive than they are in the real run. |
 | `n_jobs` | `-1` | Threads each estimator may use. `-1` uses every core, `1` forces serial, any positive integer sets an explicit cap. Does not affect results. Must be `-1` or `>= 1`. |
 | `use_gpu` | `True` | Attempt CUDA acceleration for XGBoost. Falls back to CPU silently when unavailable. Unlike `n_jobs`, this **does** shift results slightly. |
@@ -414,6 +425,7 @@ Because you no longer *ask* for an agreement level, the pipeline *reports* one. 
 | 40 to 59% | `weak` | the models disagree substantially |
 | below 40% | `minimal` | the panel size was reached by relaxing almost all the way |
 | fallback | `none (ranked, not agreed)` | no consensus existed; features are ranked by importance only |
+| union rung | `within one stage only` | the panel came from the union rung, so the fraction is agreement inside ONE stage and not between them. See the `allow_union_rung` section below |
 
 ```python
 step2 = pipeline.results['step2']
@@ -432,6 +444,24 @@ Standard choices are 0.2 to 0.25 (default `0.25`). The split is stratified, so c
 
 - Smaller datasets (n < 100): reduce to 0.15 or 0.10 to leave more data for training and CV.
 - Larger datasets (n > 1000): 0.2 gives a large enough absolute test set.
+
+### `select_on_all_data`
+
+The split buys one honest final number, and it costs whatever fraction `test_size` names: those samples are excluded from selection on the strength of one seed. On the two miRNA cohorts in `BENCHMARKS.md` section 10.9 that exclusion is the largest single source of churn in which features come out, larger than the number of consensus models or the tuning budget, neither of which moved anything measurable.
+
+Setting `select_on_all_data=True` lets every row select. Measured across five seeds, the share of features recurring in at least four of the five panels went from 35.7% to 62.5% on GBM miRNA and 12.5% to 52.9% on OV miRNA, and it is the only one of five configurations tested whose intervals separate from the baseline's.
+
+Two requirements and one cost:
+
+- **`enable_nested_cv=True` is required.** With nothing held back there is no other honest estimate of how the panel generalises, and the config refuses to construct without it. Nested CV then costs about `outer_cv_splits` further validated runs.
+- **`enable_final_test_evaluation` is switched off for you**, with a warning, because there is nothing left to evaluate on. Read performance from `results['nested_cv']` instead.
+- **Panels get longer**, by 49% and 27% on the two cohorts measured.
+
+The nested estimate is also the steadier of the two numbers. Across five seeds the single held-out AUC moved by 0.0205 and 0.0413 while the nested estimate of the same thing moved by 0.0101 and 0.0080, landing within 0.010 of the held-out mean on both cohorts.
+
+**Do not reach for more consensus models alongside it.** The obvious follow-up, that averaging over more models should finally pay once the rows stop moving, was measured on top of this setting at 10 and 25 models on both cohorts. The cross-seed Kuncheva index was predicted to rise in all four cells and rose in one, 0.844 to 0.868, separating from the five-seed interval in none. The recurrent percentage does rise, but the panels shorten as models are added and that measure is not corrected for panel width. The churn is in which samples select, not in the models doing the selecting, at either setting of this flag.
+
+Setting this does not make the panel reproducible in absolute terms, only substantially more so. Run the same way, LASSO and elastic net reach 0.99 to 1.00 agreement against SelectOmics's 0.81 to 0.84, because a convex penalised fit on a fixed design has one optimum: all of their seed sensitivity came from the split and little of SelectOmics's does. Set it because it improves the panel at no cost to accuracy, and still report the seed.
 
 ### Retention Targets (`step2_target_retention`, `step3_target_retention`)
 
@@ -478,6 +508,17 @@ The improvement from 10 to 15 comes almost entirely from `omics_imbalanced` (F1 
 
 **Lower it when you expect a compact signal**, since a floor above the true number of informative features has to pad the panel. If your panels are the wrong size, this and `min_consensus` are the two controls; `min_consensus` is the one that also changes how strong a claim the panel carries.
 
+**When the floor is wider than the signal, `min_consensus` is what saves you, and the outcome says so.** On two synthetic scenarios with 10 planted features among 2000, the floor of 15 asks for more features than the data supports. The relaxation does not pad the panel out to 15: the agreement brake stops the descent at 2 of 5 first, and the step reports `consensus_limited`, which means exactly that the floor could not be met at an acceptable agreement level.
+
+| scenario | best rung on the ladder | what the defaults deliver |
+|---|---|---|
+| additive signal | 10.0 features, precision 1.000, Kuncheva 1.000 | the same rung: 10.0, precision 1.000, Kuncheva 1.000 |
+| interaction signal | 10.4 features, precision 0.964, Kuncheva 0.962 | one rung looser: 12.8, precision 0.799, Kuncheva 0.803 |
+
+So on the first scenario the defaults deliver the best panel the ladder has, and on the second they give up 0.164 of precision by stopping one rung looser than ideal. Recall is 1.000 in both, so nothing is missed either way. Measured on Step 2 alone with Step 3 off; `benchmarks/CONSENSUS_RULE_POLARITY.md` section 7 carries the tables and a correction to an earlier, wrong version of this paragraph.
+
+What to do when you see it: `consensus_limited` with a panel shorter than your floor is the pipeline telling you the floor was optimistic, and the panel it gave you is the one the data supports. If the panel is longer than the biology you expect, raise `min_consensus` to 0.6 rather than lowering the floor, which stops the descent a rung earlier and recovered the best rung on the interaction scenario above.
+
 **Raising it above 15 buys nothing but runtime.** Floors of 20 and 25 score identically to 15 while costing two to two and a half times as much, because they pass enough features to wake Step 3.
 
 A floor larger than the consensus ceiling cannot be honoured: it is capped at the number of features some model actually selected, and the step logs the capping when it happens. This is why a floor of 30 can still return 12 features.
@@ -493,7 +534,10 @@ Governs the Step 3 stability selection filter: a feature must appear in at least
 ### If you need sensitivity (`allow_union_rung`)
 
 SelectOmics is built to return few features and be right about them: measured
-mean precision 0.970 at recall 0.730 (`benchmarks/BENCHMARKS.md`, section 2.1).
+mean precision 0.970 at recall 0.730 at the default `algorithm="XGB"`
+(`benchmarks/BENCHMARKS.md`, section 2.1). Under `"RF"` that balance is already
+the other way about on the same scenarios, 0.748 and 0.967, so check which side
+of the trade you are on before reaching for this flag.
 If missing a true feature costs you more than carrying a false one, one flag
 trades in the other direction.
 
@@ -515,7 +559,25 @@ config = SelectOmicsConfig(
 )
 ```
 
-Three things to know before using it.
+Four things to know before using it.
+
+**It is not safe with `algorithm="LR"` or `algorithm="SVM"`.** The union rung
+asks for votes in at least one stage, and under both linear models the L1 stage
+selects so broadly that it votes unanimously for everything it was given. That
+single stage then satisfies the union at every level, so the union ladder is
+flat: measured on two synthetic scenarios with 10 informative features among
+2000, the union returned the same 582 and 639 features of 2000 at every rung
+from unanimity down to one vote, while the intersection on the same data
+returned 3 and 6. Turning the flag on under logistic regression took the panel
+from 3 features to 582.
+
+The table above was measured with the default `algorithm="XGB"`, where the
+intersection reaches its floor first and the flag behaves as described. Random
+forests behave like XGBoost here. If you need this flag and a linear model,
+check `consensus_outcome` on the delivered step: a value of `union` together
+with an `agreement_label` of `within one stage only` means the rung carried no
+cross-stage agreement at all, and the panel should not be read as a consensus.
+`benchmarks/ALGORITHM_VERIFICATION.md` section 4 has the measurement.
 
 **Do not combine it with `step2_role="prefilter"`.** That pairing was measured
 at precision 0.318 and F1 0.411, the worst of the four arms tested. `prefilter`
@@ -746,7 +808,7 @@ pipeline.validate_features()
 | `run_nested_cv()` | Estimate how the whole procedure generalises, step choice included. Each outer fold reruns the configured steps, validation and the recommendation on its training portion and scores every step's panel on the held-out fold. Returns `mean_auc` / `std_auc` for the recommended panel, plus `fold_details`, `step_summary`, `last_step_mean_auc`, `best_step_mean_auc` and `mean_regret`. |
 | `get_selected_features(step=None)` | Return the feature names retained at a given step, or the latest step if `step` is `None`. |
 | `get_recommended_features()` | Return the panel the validation recommends, which can be an earlier step than the last. Requires `run(validate=True)`. |
-| `rank_steps_on_holdout()` | Score every step's panel on folds held out of the training split, so no panel is scored on the samples that selected it. Returns a DataFrame of `holdout_auc`, `holdout_std`, `holdout_folds` and `holdout_n_features` per step. Used automatically when `enable_holdout_ranking=True`. |
+| `rank_steps_on_holdout()` | Score every step's panel on folds held out of the training split, so no panel is scored on the samples that selected it. Returns a DataFrame of `holdout_auc`, `holdout_std`, `holdout_ci_lower`, `holdout_ci_upper`, `holdout_folds` and `holdout_n_features` per step. Used automatically when `enable_holdout_ranking=True`. |
 | `get_feature_provenance()` | Return a per-feature survival table across all completed steps. |
 | `save_results(output_dir=None)` | Save the config, the last step's feature list (`selected_features`), the recommended panel (`recommended_features`, when there is one), and metrics to disk. |
 
@@ -832,7 +894,12 @@ dataset:
 - **Step 3 usually does not run.** It skips when fewer than 30 features reach
   it, which is seven of the ten per-layer notebooks. OV Methy is the near-miss
   worth studying: Step 2 returns 29, one short of the gate, so the most
-  expensive step is skipped on a single feature's margin.
+  expensive step is skipped on a single feature's margin. **That count is for
+  `algorithm="XGB"`**, and it is a fact about the classifier more than about
+  the layers: on GBM miRNA and OV miRNA, two of the three layers where Step 3
+  does run, Step 2 returns 113 and 110 features under `"XGB"` but 23 and 21
+  under `"LR"` and 10 and 14 under `"SVM"`, so both become gated and the count
+  moves toward ten of ten.
 - **The held-out test catches optimism that no training-split statistic can.**
   OV CNV validated well and scored 0.584 on unseen samples, a gap of 0.226
   labelled `poor`. Read the gap, not just the AUC.

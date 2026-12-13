@@ -9,7 +9,7 @@ specifically to support reproducible machine-learning research in oncology.
 | Field | Detail |
 |---|---|
 | Full name | Cancer Multi-Omics Database for Machine Learning |
-| Publication | *Scientific Data* 2025, DOI: [10.1038/s41597-025-05235-x](https://doi.org/10.1038/s41597-025-05235-x) |
+| Publication | *Scientific Data* **12**, 913 (2025), DOI: [10.1038/s41597-025-05235-x](https://doi.org/10.1038/s41597-025-05235-x) |
 | GitHub | <https://github.com/chenzRG/Cancer-Multi-Omics-Benchmark> |
 | HuggingFace | <https://huggingface.co/datasets/AIBIC/MLOmics> |
 | Samples | 8,314 across 32 cancer types |
@@ -73,7 +73,7 @@ Source file in repository: `GS-Subtype labels.xlsx`
 **244 samples · 5 classes · 34,068 features (all layers)**
 
 Subtypes follow the **Verhaak et al. (2010)** transcriptional classification
-(*Cancer Cell*, 17:98–110).
+(*Cancer Cell*, 17:98-110).
 
 | Label | Subtype | Notes |
 |---|---|---|
@@ -109,7 +109,7 @@ Class distribution: 0=76, 1=125 (**largest**), 2=46 (**smallest**)
 ### OV: Ovarian Serous Cystadenocarcinoma
 **284 samples · 4 classes · 34,061 features (all layers)**
 
-Subtypes from the **TCGA (2011)** ovarian cancer study (*Nature* 474:609–615),
+Subtypes from the **TCGA (2011)** ovarian cancer study (*Nature* 474:609-615),
 defined by gene-expression clustering.
 
 | Label | Subtype | Characteristics |
@@ -153,13 +153,13 @@ Counts are after MLOmics alignment (consistent across all GS datasets).
 
 | Layer | Features | Description |
 |---|---|---|
-| mRNA | ~11,343–11,346 | RNA-seq gene expression (log-normalised) |
-| Methy | ~11,189–11,192 | Illumina 450K DNA methylation β-values |
-| miRNA | 286–325 | miRNA expression |
-| CNV | ~11,203–11,205 | GISTIC2 copy-number segment values |
-| **All (merged)** | **~34,061–34,068** | Horizontal concatenation of all four layers |
+| mRNA | ~11,343 to 11,346 | RNA-seq gene expression (log-normalised) |
+| Methy | ~11,189 to 11,192 | Illumina 450K DNA methylation β-values |
+| miRNA | 286 to 325 | miRNA expression |
+| CNV | ~11,203 to 11,205 | GISTIC2 copy-number segment values |
+| **All (merged)** | **~34,061 to 34,068** | Horizontal concatenation of all four layers |
 
-**Missing data:** The Methy layer contains ~0.17–0.18 % NaN values in all three
+**Missing data:** The Methy layer contains ~0.17 to 0.18 % NaN values in all three
 GS datasets. Use an algorithm that handles NaN natively (e.g. XGBoost) or
 impute before training.
 
@@ -188,8 +188,9 @@ results) operate on the single-layer data without any further changes.
 
 If you use MLOmics data in your work, please cite:
 
-> Chen Z, *et al.* (2025). Cancer Multi-Omics Benchmark for Machine Learning.
-> *Scientific Data*, **12**, XXXX. https://doi.org/10.1038/s41597-025-05235-x
+> Yang Z, Kotoge R, Piao X, Chen Z, Zhu L, Gao P, Matsubara Y, Sakurai Y,
+> Sun J (2025). MLOmics: Cancer Multi-Omics Database for Machine Learning.
+> *Scientific Data* **12**, 913. https://doi.org/10.1038/s41597-025-05235-x
 
 ---
 
