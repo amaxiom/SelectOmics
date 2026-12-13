@@ -8,6 +8,9 @@
 include LICENSE
 include CHANGELOG.md
 include README.md
+include CONTRIBUTING.md
+include CODE_OF_CONDUCT.md
+include CITATION.cff
 include requirements.txt
 
 recursive-include docs *.md

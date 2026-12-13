@@ -1,5 +1,427 @@
 # Changelog
 
+## Unreleased
+
+### Documentation: the PDF user guide caught up with the algorithm sweep, and four passages stopped mixing splits
+
+The algorithm findings reached the markdown set but not
+`user_guide/SelectOmics_User_Guide.pdf`, which had not been rebuilt since
+before the sweep. It carried precision 0.970 unqualified in five places,
+claimed in its `algorithm` notebox that nothing in the pipeline is specific to
+one learner, which the support vector machine result contradicts, and gave no
+warning against `SVM` on the configuration row that the markdown guide already
+carried. It now names the default at every one of those sites and has a new
+section, "How much of this is the classifier?", with the four-classifier table
+on the ten development scenarios and the three findings that follow from it.
+The Step 3 gate rationale in the guide and in `docs/METHODS_GUIDE.md` now cites
+the full-scenario run as well as the reverted gate-of-10 experiment, since that
+run is the direct test of whether the gate costs anything. 74 pages, rebuilt
+clean.
+
+**Four passages compared figures from different splits in one sentence.**
+`README.md`, `docs/USER_GUIDE.md` twice and `BENCHMARKS.md` twice set the
+development-split precision 0.970 against the pooled random-forest figures
+0.760 and 0.933, and said the two classifiers reach the same F1. That is true
+only pooled, at 0.810 against 0.808. On the development split every other
+number in those passages comes from, random forests read 0.748 and 0.967 and
+reach a **higher** F1, 0.830 against 0.804. All four now quote one split, and
+say random forests are the stronger arm on F1 rather than an equal one.
+`ALGORITHM_VERIFICATION.md` section 8, which labels each split explicitly, was
+already correct and is unchanged.
+
+**The real-data comparison is the default classifier only, and now says so.**
+`benchmark_lgg.py` takes no `--algorithm` and passes none, so every SelectOmics
+row in `BENCHMARKS.md` section 5, the whole TCGA head-to-head against LASSO,
+elastic net, SHAP and the rest, is `"XGB"`. The classifier sweep has no
+counterpart on real data: the real-data arm that does run all four,
+`ALGORITHM_VERIFICATION.md` section 7, measures step widths and the
+recommendation rather than a comparison against anything. Section 5 and the
+limitations list in section 9 both declare it now. Re-running that head-to-head
+under the other three classifiers would cost roughly what the synthetic matrix
+cost and has not been done.
+
+**`CITATION.cff` was the last unqualified site.** Its abstract is metadata
+GitHub and Zenodo surface, and it claimed the precision without naming the
+classifier. Fixed.
+
+**The test count in `README.md` was 75 tests out of date**, in the pre-release
+banner and again in the development section. Both now read 882, which is what
+pytest collects and what the completed run recorded: 882 node ids, every one a
+pass, an empty `lastfailed`. Branch coverage was re-measured at the same time
+and is unchanged at 96%, over 3 697 statements and 1 196 branches.
+
+### Measured: the headline precision figure is a property of the default classifier, and SVM is not a usable setting
+
+`benchmark_synthetic.py` hardcoded `algorithm="XGB"` and had no flag to change
+it, so every figure in `BENCHMARKS.md` section 2, and the comparisons against
+LASSO, elastic net, RFECV and SHAP that rest on them, described gradient
+boosted trees rather than the method. It now takes `--algorithm`, and the same
+13 scenarios at the same 5 seeds were run under all four classifiers. The
+comparators are unaffected: they build their own estimators and never read
+`config.algorithm`, so they are a fixed baseline and only the SelectOmics arms
+move. `benchmarks/ALGORITHM_VERIFICATION.md` section 8 is the record.
+
+**The headline holds for three of four.** F1 0.810 (XGB), 0.808 (RF), 0.747
+(LR), against the best comparator at 0.604 (SHAP). The LASSO and elastic net
+verdicts do not reverse under any classifier, and the losses fall on the same
+three scenarios every time.
+
+**The precision claim does not hold, and it was the most prominent claim in the
+package.** "Precision 0.970" appeared in `README.md`, the user guide front
+matter, the user guide's `allow_union_rung` section and twice in
+`BENCHMARKS.md`, in one place as the thing the entire advantage rests on. It is
+0.973 under XGBoost, 0.760 under random forests, 0.859 under logistic
+regression and 0.614 under a support vector machine, pooling both splits; on
+the development split that the published figure is drawn from they read 0.970,
+0.748, 0.858 and 0.572, so the original number reproduces exactly and the gap
+to the other three classifiers is wider there. Random forests reach the
+same F1 by the opposite route, at recall 0.933 on a panel of 14.6 rather than
+9.3. All five sites now name the classifier.
+
+**`algorithm="SVM"` is now documented as not recommended.** It reaches F1
+0.522, below SHAP at 0.604 and LASSO at 0.549, so the pipeline is beaten by the
+methods it exists to improve on, and wins 2 scenarios of 12 against each
+scenario's best rival. Stability falls to 0.323 from 0.694. It is the most
+conservative arm on the null control at 2.6 false positives, but recall 0.499
+shows that conservatism is discarding signal, not noise.
+
+### Measured: the Step 3 gate fires on the classifier, not on the data
+
+`algorithm_cohort_probe.py` runs two real microRNA layers under all four
+classifiers and records each step's output size, which is what the Step 3 gate
+of 30 reads. On identical data Step 2 returns 113 and 110 features under
+XGBoost and 150 and 126 under random forests, all clearing the gate, against 23
+and 21 under logistic regression and 10 and 14 under a support vector machine,
+none of which do.
+
+The user guide's count of seven of ten per-layer notebooks skipping Step 3 was
+verified exactly against each run's `pipeline_summary.csv`, including OV Methy
+as the near-miss at 29. It is correct and it is a statement about the default
+classifier: the three layers where Step 3 does run are the ones that become
+gated under the linear models. The guide now says which classifier it counts.
+
+**The gate's stated justification does not carry.** `METHODS_GUIDE.md` argued
+that a panel below 30 has already been filtered to near-purity, citing Step 2's
+precision. Under a support vector machine Step 2 hands over 10 features at
+cross-validated AUC 0.523, which is chance: narrow and impure at once, the case
+the argument assumes away. The gate remains the right default, since panel
+width is the only runtime signal available, but the reasoning is now scoped.
+
+**The recommendation layer caught it.** On both layers under a support vector
+machine the delivered panel is Step 1's full output, because the one standard
+error rule refused Step 2's chance-level panel and fell back. That is the
+clearest evidence in the repository that the fallback works: a step failed
+outright and nothing chance-level shipped.
+
+**Step 3 alone was then run on the full scenario set, and does not justify
+lowering the gate.** In the ablation table Step 3 in isolation reached F1 0.937
+under logistic regression against the composed pipeline's 0.648, which would
+have argued for letting Step 3 run at narrower widths. That figure rested on
+the two scenarios the isolated arms are restricted to, both among the hardest
+in the set. `benchmark_synthetic.py` gained `--ablation-everywhere` and the arm
+was re-run on all 13 scenarios at 5 seeds, with the repeated arms reproducing
+the earlier run to 0.0000 as a check that the flag changed nothing else. The
+lead falls from 0.29 to 0.066 and reverses by regime: Step 3 alone wins all 6
+scenarios where n/p is at least 0.1 by 0.205, and loses 4 of 6 below that by
+0.073, with its worst losses on `omics_high_dim` and `omics_ultra_sparse`. It
+also returns twice the panel at precision 0.731 against 0.859, and 24.2 false
+positives on the null control against 15.8. Within the regime the package
+targets the gate is turning off a step that would cost both precision and
+brevity, so `MIN_FEATURES_FOR_RFECV` stays at 30.
+
+
+### Measured: inverting the consensus rule does not help, and the feature floor does harm
+
+A standing design question was whether Step 2 should decide what to **drop**
+rather than what to **keep**, on the grounds that a vote which admits features
+may be discarding useful ones, where LASSO and elastic net remove features and
+are almost perfectly reproducible on a fixed design. It was tested on four
+tiers at five seeds and the record is `benchmarks/CONSENSUS_RULE_POLARITY.md`.
+
+Across replicates the two framings are the same set by arithmetic:
+`votes_keep + votes_drop = n_models`, so "kept by at least r of n" and "not
+dropped by more than n - r of n" describe the same features at every rung. The
+harness asserts this per rung rather than arguing it, 100 checks without
+firing. Across the two regularization stages the inversion is a real change and
+not an improvement: paired by panel size it loses 3 of 4 cells on an additive
+synthetic scenario, wins 2 of 4 on an interaction one, and its worst cell is
+0.136 of F1 behind. It is a steeper rule rather than a better one, so the union
+remains a rescue rung and not a choice of rule.
+
+The premise behind the question also fails on both scenarios. At unanimity the
+strict rule already holds 66% and 84% of the planted features at precision
+1.000, and relaxing to a single vote buys the remaining recall for 0.441 and
+0.826 of precision.
+
+**A claim this changelog made about `min_features_floor` was wrong, and is
+withdrawn.** An earlier version of this entry reported the floor walking past
+the best rung on both synthetic scenarios and costing 0.441 and 0.704 of
+precision. Those figures came from `consensus_rule_report.py`, which
+reimplemented the landing rule rather than calling it and left out
+`min_consensus`. Step 2 passes `config.min_consensus` through whenever
+`step2_role` is `terminal`, its default is 0.4, and with 5 consensus models
+that stops the descent at 2 of 5. The bottom rung the claim rested on is one no
+default run reaches.
+
+Corrected, at the shipped defaults: on the additive scenario the package
+delivers the best rung the ladder has, 10.0 features at precision 1.000, recall
+1.000 and cross-seed Kuncheva 1.000, on all five seeds. On the interaction
+scenario it delivers one rung looser than the best, 12.8 features at precision
+0.799 against 0.964 available, giving up 0.164 of precision and 0.159 of
+agreement. Both report `consensus_outcome='consensus_limited'`, which is the
+step saying the floor could not be met at an acceptable agreement level, so the
+package was reporting this accurately the whole time. `min_consensus=0.6`
+recovers the best rung on the interaction scenario.
+
+The harness now calls `relax_consensus_intersection` and reads both the floor
+and the brake off `SelectOmicsConfig`, so the landing it prints is the landing
+the package produces.
+
+### Fixed: the relaxation ladder could overshoot a feature floor without limit
+
+Rung sizes are whatever the votes produce, so `min_features_floor` often falls
+in a gap between two of them. The ladder stopped at the first rung at or above
+the floor, with no bound on how far above: measured with the agreement brake
+off, a floor of 15 landed on a rung of 57 features on the interaction scenario
+where the rung immediately above it held 12, and that panel scored precision
+0.174 against the stricter rung's 0.799.
+
+`relax_consensus_intersection` now treats the floor as a target. Because rung
+size grows monotonically as the requirement falls, the rung nearest the floor
+is always either the first one at or above it or the one immediately stricter,
+so this is a comparison rather than a search. A tie goes to the rung that MEETS
+the floor, since going under a documented minimum needs the overshoot to be
+strictly worse than the shortfall; the alternative was measured and would have
+bought 0.100 of precision on one scenario and nothing on the other, which does
+not justify weakening the guarantee. The shortfall is bounded at half the floor
+by `MAX_FLOOR_SHORTFALL`, because without a bound the same reasoning would
+return one feature to a caller who asked for fifteen. A result that stops short
+this way reports `consensus_outcome='floor_nearest'` rather than being passed
+off as an ordinary relaxation.
+
+With the brake off this raises precision by 0.117 and 0.539 on the two
+synthetic scenarios and F1 by 0.082 and 0.494, with recall unchanged at 1.000
+throughout: what the overshoot added was false positives only.
+
+**At the shipped defaults it changes a run under random forests and support
+vector machines, and nothing under XGBoost or logistic regression.** An earlier
+version of this entry said it changed nothing at the defaults full stop, which
+was measured on XGBoost alone and is too strong. Re-running both synthetic
+scenarios under all four algorithms and scoring the old rule against the new
+one over the same panels:
+
+| Tier | n | precision | F1 | Kuncheva |
+|---|---|---|---|---|
+| additive, random forest | 25.6 to 12.6 | 0.399 to 0.845 | 0.568 to 0.905 | 0.453 to 0.817 |
+| interaction, support vector machine | 18.6 to 14.2 | 0.457 to 0.575 | 0.590 to 0.666 | 0.631 to 0.653 |
+
+Recall is unchanged at 1.000 on the first and falls 0.040 on the second. The
+other eight tiers are identical before and after. The mechanism is rung
+spacing: XGBoost and logistic regression produce rungs sparse enough that
+`min_consensus` always stops the descent before a gap is reached, while random
+forests produce dense rungs (11, 26, 93, 272, 491 on the additive scenario)
+where a floor of 15 falls squarely in the gap between 11 and 26. That is the
+case the fix was written for, and it took a second algorithm to produce it.
+
+### Fixed: a union rung claimed an agreement it had not measured
+
+`agreement_label` read a union rung's fraction off the same bands it uses for
+the intersection. A union rung asks for `r` replicate votes in AT LEAST ONE
+stage, so that fraction is replicate agreement inside whichever single stage
+satisfied it and says nothing about whether the stages agreed with each other.
+
+Where a stage is not selective the difference is not subtle. An L1 stage whose
+regularisation zeroes every coefficient leaves
+`SelectFromModel(threshold='mean')` with a zero threshold that every feature
+clears, so that stage votes unanimously for everything it was given and the
+union ladder is flat. Measured under logistic regression on two synthetic
+scenarios, the union returned 582 of 2000 and 639 of 2000 features at EVERY
+rung from unanimity to one vote, and those panels were reported at an agreement
+of 1.00 and labelled `unanimous`, while the intersection on the same data
+returned 3 and 6 features. Support vector machines show the same flat ladder;
+XGBoost and random forests do not. The intersection requires both stages and is
+immune.
+
+`agreement_label` now returns `within one stage only` for a union rung, the
+same way it already overrode the bands for `rank_average`. The panel is still
+returned, since a caller who set `allow_union_rung` asked for it, but it is no
+longer described with a word that invites the opposite reading.
+
+This also means `allow_union_rung=True` is a far larger change under the two
+linear models than under the default: on those two scenarios it takes the panel
+from 3 and 6 features to 582 and 639. The flag is off by default, so no default
+run was affected. `benchmarks/ALGORITHM_VERIFICATION.md` has the matrix.
+
+### Fixed: an empty panel crashed the agreement report
+
+`_agreement` in `benchmarks/seed_stability.py` computed the overlap coefficient
+as `len(a & b) / min(len(a), len(b))` with no guard on an empty panel, and
+`core_fraction_of_mean_panel` divided by the mean panel size the same way.
+Under logistic regression the intersection at unanimity is empty on four of
+five seeds of the additive scenario, so the report raised `ZeroDivisionError`
+on the first non-XGBoost tier it reached.
+
+An empty panel is a real outcome, not a missing one, and it makes some of these
+indices undefined rather than zero: a rule that returned nothing has not
+disagreed with the other seeds, there is no answer to compare. Undefined pairs
+are now dropped from each mean and counted, so an agreement figure is never
+averaged against a pair that had no agreement to measure. The two indices are
+counted separately because their domains differ: Jaccard needs only one
+non-empty panel, since disjoint sets legitimately score 0, while the overlap
+coefficient needs both.
+
+### Fixed: a union rung was logged as though no feature had been selected
+
+Step 2 and Step 3 both branched on `consensus_outcome` with the rank-average
+message in the final `else`, and neither had a branch for `'union'`. A run with
+`allow_union_rung=True` that actually reached the union rung therefore logged
+"No feature was selected by any model in both stages. Falling back to the top N
+by mean importance", which is not what happened and would send a user looking
+for a problem that was not there. Both steps now report the union rung for what
+it is, and the new `'floor_nearest'` outcome has its own branch as well.
+
+### Fixed: each step reported the best of its consensus AUCs, not a typical one
+
+Every step ended its evaluation with `max(results, key=mean_auc)` over its
+`n_consensus_models` replicates. Those replicates are exchangeable, differing
+only in the bootstrap seed, so the largest of their cross-validated AUCs is the
+luckiest rather than the best. Measured on two TCGA microRNA cohorts by
+evaluating 25 replicates and resampling from them, the replicate spread is
+0.0115 and 0.0089 of AUC and the maximum inflates the reported figure by 0.0137
+and 0.0100 at the default 5 replicates, rising to 0.0199 and 0.0164 at 25:
+between 1.1 and 1.8 standard deviations of the spread it is drawn from. Since
+that figure is the training term the generalisation gap is measured against,
+raising `n_consensus_models` widened the reported gap on its own.
+
+All six sites now call `representative_replicate`, which returns the replicate
+whose mean AUC is nearest the mean across replicates. The nearest-to-mean
+replicate is used rather than an average because the number is reported beside
+that replicate's fold AUCs and ROC curve, and an averaged AUC would not match
+the folds plotted under it. Nothing is selected by this number: no model built
+in the consensus loop is carried into selection and the step choice is made on
+a separate table, so only reported per-step AUCs and the generalisation-gap
+label change. Published per-step figures predate the fix.
+
+### Measured: more consensus models still does nothing once the rows are fixed
+
+`BENCHMARKS.md` section 10.9 argued that raising `n_consensus_models` could not
+help because the churn is in which samples select rather than in the models
+doing the selecting. That argument was made from runs where the split was also
+moving, so it was registered as a prediction and tested on top of
+`select_on_all_data`, where the split does not move: 10 and 25 models, both
+cohorts, five seeds.
+
+The Kuncheva index was predicted to rise in all four cells and rises in one,
+0.844 to 0.868 on GBM miRNA at 25 models, separating from the five-seed
+interval in none of the four. OV falls at both settings. The recurrent
+percentage does rise, but the panels shorten as models are added, 12.2 to 11.2
+and 11.2 to 10.0, and that measure is not corrected for panel width while the
+Kuncheva index is.
+
+So "more models does nothing" is now a general claim about this package rather
+than one contingent on the split, and `n_consensus_models` is not a
+reproducibility lever at either setting of `select_on_all_data`. A third
+prediction in the same block was registered against the per-step validation
+table, which `select_on_all_data` switches off, so no such table exists for any
+run of that arm. `seed_stability.run_seed` now records each step's output size
+directly, for every arm, and the prediction **fails** once it can be read: on
+the one seed whose panel lengthens at 25 models, Step 2 returned 107 features
+rather than the 29 to 31 the Step 3 entry gate would have required, so the gate
+was never approached. The real mechanism is that stricter unanimity at Step 2
+hands Step 3 a smaller, purer candidate set, within which a larger share clears
+the same agreement bar.
+
+### Documentation: the user guide now covers the seed, and the setting that helps
+
+The LaTeX user guide claimed exact reproducibility and left the neighbouring
+question unanswered. Re-running does reproduce a panel exactly; changing
+`random_seed` on the same data does not, and on real cohorts it is not close.
+The Reproducibility chapter now separates the two, carries the five-seed
+recurrence counts for four cohort layers, and lists what to do about it in
+order. `select_on_all_data` is documented there, in the configuration
+reference, in the appendix table and as its own section of Choosing Key
+Parameters, where it was previously absent from the guide altogether while
+being present in the markdown docs. The Benchmarks chapter's stability caveat
+now says that equalising the protocol widens the gap to a penalised regression
+rather than closing it, and the one-line verdict names the case where another
+tool is the better choice.
+
+### Added: a second truth-bearing synthetic tier for the stability harnesses
+
+`seed_stability.py` gained `synthetic_interaction`, built from the
+`omics_interaction` scenario, so precision and recall findings no longer rest
+on a single additive matrix. In the additive tier each planted lead feature
+carries a mean shift, which a filter scoring features one at a time can find;
+in the interaction tier the leads predict only in pairs and have about zero
+marginal association. `synthetic_data` takes a scenario name, and refuses one
+from the holdout split, since these sweeps run many seeds and would spend it.
+
+`consensus_rule_report.py` gained the size-matched pairing and the landing
+comparison as functions rather than throwaway commands, and the landing is
+assembled seed by seed because on the interaction tier the seeds do not all
+stop on the same rung and no single rung describes what ships.
+`variance_report.py` gained the two all-rows model arms and scores the three
+predictions registered for them.
+
+### Fixed: the release builder wrote to a directory that no longer existed
+
+`make_github_release.py` had `DEST` pointing at `github-release/` while the
+repository it is meant to rebuild is `github_upload/`. Running it would have
+created a second, empty-history directory beside the real one and left the
+upload untouched. It now targets `github_upload/`, and the next-steps it prints
+after a build detect an existing `.git` and suggest a commit onto that history
+instead of `git init`, which over three commits of published history would have
+orphaned them.
+
+### Added: `select_on_all_data`, the one setting that improved reproducibility
+
+Five configurations were pre-registered and measured against the seed-to-seed
+instability documented in `BENCHMARKS.md` section 10: the package default of 10
+consensus models, 25 models, a fivefold tuning budget, one train/test split
+pinned across every seed, and selecting on every row. Four of them move no
+measure past its own five-seed interval on either cohort tested. More tuning
+moves nothing at all, and the reason is structural: `quick_tune_iterations`
+tunes the models that score a panel, never the ones that select it, so the
+panels came back bit-identical on 10 of 10 seeds.
+
+The fifth works. `select_on_all_data=True` lets every row select instead of
+reserving `test_size` of them. Across five seeds the share of features
+recurring in at least four of the five panels went from 35.7% to 62.5% on GBM
+miRNA and 12.5% to 52.9% on OV miRNA, and it is the only one of the five whose
+intervals separate from the baseline's, on 2 of 5 agreement measures and 3 of
+5. The churn was in which samples were used to select, not in the models doing
+the selecting, which is why averaging more models never helped.
+
+The mode was not reachable before. `test_size` is validated to the open
+interval (0, 1), so a zero-size test set was refused at construction, and
+`enable_nested_cv` adds an estimate after the ordinary run without changing
+where the delivered panel comes from. A draft of section 10.9 recommended that
+flag for this purpose and was wrong about what it does.
+
+Two consequences the setting handles rather than leaves to the caller.
+`enable_nested_cv=True` is required and the config refuses to construct without
+it, because a panel selected on everything with no generalisation estimate
+behind it is a worse run than the one it replaces; it is refused rather than
+switched on silently, since nested CV multiplies runtime by `outer_cv_splits`.
+And `enable_final_test_evaluation`, which defaults to `True`, is switched off
+automatically with a warning, since there is nothing left to evaluate on.
+
+The nested estimate that replaces the held-out number is also the steadier of
+the two. Across five seeds the single held-out AUC moved by 0.0205 and 0.0413
+while the nested estimate moved by 0.0101 and 0.0080, landing within 0.010 of
+the held-out mean on both cohorts. The costs are a panel 49% and 27% longer and
+about five validated runs in place of one.
+
+### Fixed: inner pipelines inherited the new flag and would have refused to run
+
+`rank_steps_on_holdout` and `run_nested_cv` each build their inner config as a
+copy of the outer one with `enable_nested_cv` forced to `False`. A copy that
+also carried `select_on_all_data=True` would hit the new requirement and raise
+in the constructor, so every nested fold and every held-out ranking fold would
+have died on first use of the feature. Both now override the flag, which is
+right on its own terms too: each inner run is handed its split by
+`_adopt_split` and never calls `create_train_test_split`.
+
 ## 0.7.1 (2026-09-23), pre-release
 
 ### Added: what a beta tester needs

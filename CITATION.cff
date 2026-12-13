@@ -22,8 +22,11 @@ abstract: >-
   recommends one, and the held-out test set is touched once, on that panel, so
   the reported performance comes from samples no part of the selection has
   seen. On a pre-registered benchmark it returns short panels at a precision of
-  0.970 and few false positives on data with no signal, at the cost of recall
-  and runtime.
+  0.970 under the default gradient-boosted classifier, and few false positives
+  on data with no signal, at the cost of recall and runtime. Of the four
+  supported classifiers three beat every comparator tested, but that precision
+  belongs to the default: random forests reach a higher F1 by the opposite
+  route, and support vector machines are not recommended.
 keywords:
   - feature selection
   - omics

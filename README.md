@@ -9,7 +9,7 @@
 
 **A reproducible, leakage-proof feature selector for omics classification.**
 
-> **Pre-release.** Version 0.7.1 is complete and tested (807 tests, 96%
+> **Pre-release.** Version 0.7.1 is complete and tested (882 tests, 96%
 > branch coverage) but has not yet been used by anyone outside its author. If
 > you are reading this because you were asked to try it, that is what you are
 > being asked to try: whether it works on your data, and whether the
@@ -36,8 +36,12 @@ pre-registered synthetic benchmark and on real TCGA data, against LASSO,
 ElasticNet, RFECV, SHAP, RF importance and permutation importance at their
 library defaults:
 
-- **Precision 0.970**, against 0.501 for LASSO, 0.555 for SHAP and 0.232 for
-  ElasticNet. When it returns a feature, that feature is almost always real.
+- **Precision 0.970 at the default `algorithm="XGB"`**, against 0.501 for
+  LASSO, 0.555 for SHAP and 0.232 for ElasticNet. When it returns a feature,
+  that feature is almost always real. This is the most classifier-dependent
+  figure here: on the same scenarios `"RF"` reaches a higher F1, 0.830 against
+  0.804, by the opposite route, precision 0.748 at recall 0.967 on a panel of
+  14.4. See `benchmarks/ALGORITHM_VERIFICATION.md`.
 - **It does not invent signal.** On a null control with no informative features
   at all, it returns 5.8 false positives. LASSO returns 53.6, ElasticNet 180.
 - **The lead grows with p**, which is the regime it is built for: F1 0.915 at
@@ -58,7 +62,12 @@ library defaults:
 **And do not expect** it to be the most stable method on real data. It leads on
 stability on synthetic data, but on real TCGA data ElasticNet and LASSO return
 more consistent panels on every layer measured. Its advantage that survives
-contact with real data is parsimony, not stability.
+contact with real data is parsimony, not stability. Running both sides the same
+way makes that gap wider, not narrower: given every row, with no split held
+back from either method, LASSO and elastic net agree across seeds at 0.99 to
+1.00 against SelectOmics's 0.81 to 0.84, because a convex penalised fit on a
+fixed design has one optimum. All of their seed sensitivity came from the
+split; little of SelectOmics's does.
 
 Every figure above comes from [`benchmarks/BENCHMARKS.md`](benchmarks/BENCHMARKS.md),
 which also reports where the method loses.
@@ -102,6 +111,15 @@ Requires Python 3.9 or later.
 ```bash
 pip install git+https://github.com/amaxiom/SelectOmics.git
 ```
+
+The same code is on PyPI, as the beta `0.7.1b1`:
+
+```bash
+pip install --pre SelectOmics
+```
+
+`--pre` is what allows pip to install a pre-release. Without it pip takes the
+newest final release, and there is not one yet.
 
 To work from a clone, which is what you want if you plan to run the examples or
 the test suite:
@@ -216,6 +234,7 @@ change:
 | `min_consensus` | `0.4` | How thin model agreement may get in pursuit of that floor |
 | `n_consensus_models` | `10` | Models per consensus vote. More is more stable and slower |
 | `test_size` | `0.25` | The held-out fraction, touched once at the end |
+| `select_on_all_data` | `False` | Select on every row instead, for a more reproducible panel; needs `enable_nested_cv` |
 | `allow_union_rung` | `False` | Trade precision for recall. Read the user guide first |
 | `enable_nested_cv` | `False` | Estimate how the whole procedure generalises, step choice included |
 | `random_seed` | `42` | Every stochastic operation derives from it |
@@ -274,6 +293,18 @@ even all-zero ones, can change which model is tuned and therefore which panel is
 delivered. Two runs on the same assay, one with empty probes dropped beforehand,
 can return different panels. Filter your input the same way each time.
 
+**Reproducible is not the same as stable.** All of the above is about
+re-running. Changing `random_seed` on the same data is a different question, and
+the answer on real cohorts is that the panel moves a lot: over five seeds the
+features recurring in at least four of five were 12 of 29 on BRCA miRNA, 5 of
+14 on GBM miRNA, 3 of 24 on OV miRNA and 8 of 70 on BRCA mRNA. Report the seed,
+set `select_on_all_data=True` (the only one of five measured settings that
+improved this, taking the recurring share from 35.7% to 62.5% and 12.5% to
+52.9%), and prefer the set recurring across several seeds to any single run's
+panel. Section 10 of
+[`benchmarks/BENCHMARKS.md`](benchmarks/BENCHMARKS.md) is the full account,
+including the comparators measured the same way.
+
 ---
 
 ## Testing
@@ -283,7 +314,7 @@ pip install -e ".[dev]"
 pytest
 ```
 
-807 tests at 96% branch coverage. The full suite fits real models on
+882 tests at 96% branch coverage. The full suite fits real models on
 synthetic data, so allow several minutes.
 
 ---
@@ -354,8 +385,8 @@ GitHub reads to offer **Cite this repository** in the sidebar.
 
 If you run the examples, please also cite the data:
 
-> MLOmics: Cancer Multi-Omics Database for Machine Learning. *Scientific Data*
-> (2025). doi:10.1038/s41597-025-05235-x
+> Yang Z, *et al.* (2025). MLOmics: Cancer Multi-Omics Database for Machine
+> Learning. *Scientific Data* **12**, 913. doi:10.1038/s41597-025-05235-x
 
 ---
 
