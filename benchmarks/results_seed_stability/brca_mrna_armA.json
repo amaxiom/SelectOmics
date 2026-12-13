@@ -1,0 +1,801 @@
+{
+  "tier": "brca_mrna",
+  "arm": "armA",
+  "meta": {
+    "target": "Label",
+    "n_features": 11343,
+    "n_samples": 671
+  },
+  "truth": null,
+  "runs": [
+    {
+      "validation_by_step": {
+        "Step 0 (Reference)": {
+          "n_features": 11343.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9744466703623992,
+          "cv_std": 0.013554474535666472,
+          "loo_auc": 0.9816693121693123,
+          "bootstrap_auc": 0.9709533986474664,
+          "bootstrap_std": 0.007450903297570777,
+          "bootstrap_ci_lower": 0.956788794122081,
+          "bootstrap_ci_upper": 0.9839134033660595
+        },
+        "Step 1 (Data Cleaning)": {
+          "n_features": 9829.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.973170102173596,
+          "cv_std": 0.014586162074722478,
+          "loo_auc": 0.9753386243386243,
+          "bootstrap_auc": 0.969292119339515,
+          "bootstrap_std": 0.009042667277437858,
+          "bootstrap_ci_lower": 0.9502976541428266,
+          "bootstrap_ci_upper": 0.9836431417616404
+        },
+        "Step 2 (Regularization)": {
+          "n_features": 23.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9745481865063342,
+          "cv_std": 0.013498039225083075,
+          "loo_auc": 0.9812857142857143,
+          "bootstrap_auc": 0.977461505180088,
+          "bootstrap_std": 0.007942034324650512,
+          "bootstrap_ci_lower": 0.9616132330287279,
+          "bootstrap_ci_upper": 0.9891799831423274
+        },
+        "Step 3 (Wrappers)": {
+          "n_features": 23.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9745481865063342,
+          "cv_std": 0.013498039225083075,
+          "loo_auc": 0.9812857142857143,
+          "bootstrap_auc": 0.977461505180088,
+          "bootstrap_std": 0.007942034324650512,
+          "bootstrap_ci_lower": 0.9616132330287279,
+          "bootstrap_ci_upper": 0.9891799831423274
+        }
+      },
+      "seed": 1,
+      "n_selected": 23,
+      "panel": [
+        "ATAD2_mRNA",
+        "BCL11A_mRNA",
+        "C2CD4A_mRNA",
+        "C5AR2_mRNA",
+        "CCNE1_mRNA",
+        "CENPA_mRNA",
+        "CENPW_mRNA",
+        "DSCC1_mRNA",
+        "ESR1_mRNA",
+        "FANCB_mRNA",
+        "FBXL15_mRNA",
+        "FOXA1_mRNA",
+        "FZD9_mRNA",
+        "KRT16_mRNA",
+        "KRT17_mRNA",
+        "LINC01087_mRNA",
+        "MLPH_mRNA",
+        "MPHOSPH6_mRNA",
+        "PAMR1_mRNA",
+        "SCUBE2_mRNA",
+        "SFRP1_mRNA",
+        "SPDEF_mRNA",
+        "TBC1D31_mRNA"
+      ],
+      "recommended_step": "Step 2 (Regularization)",
+      "recommended_step_name": "Step 2 (Regularization)",
+      "quality": "RECOMMENDED",
+      "ranking_basis": "validation on the training split",
+      "ranking_score": 0.9769608981196176,
+      "cv_auc": 0.9745481865063342,
+      "selection_optimism_suspected": false,
+      "step1_votes_required": 2,
+      "n_last_step": 23,
+      "last_step_panel": [
+        "ATAD2_mRNA",
+        "BCL11A_mRNA",
+        "C2CD4A_mRNA",
+        "C5AR2_mRNA",
+        "CCNE1_mRNA",
+        "CENPA_mRNA",
+        "CENPW_mRNA",
+        "DSCC1_mRNA",
+        "ESR1_mRNA",
+        "FANCB_mRNA",
+        "FBXL15_mRNA",
+        "FOXA1_mRNA",
+        "FZD9_mRNA",
+        "KRT16_mRNA",
+        "KRT17_mRNA",
+        "LINC01087_mRNA",
+        "MLPH_mRNA",
+        "MPHOSPH6_mRNA",
+        "PAMR1_mRNA",
+        "SCUBE2_mRNA",
+        "SFRP1_mRNA",
+        "SPDEF_mRNA",
+        "TBC1D31_mRNA"
+      ],
+      "test_auc": 0.9682284324506896
+    },
+    {
+      "validation_by_step": {
+        "Step 0 (Reference)": {
+          "n_features": 11343.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9726422315545524,
+          "cv_std": 0.012855904742236334,
+          "loo_auc": 0.9767380952380953,
+          "bootstrap_auc": 0.9678785099092473,
+          "bootstrap_std": 0.008662382975803976,
+          "bootstrap_ci_lower": 0.9532008271803231,
+          "bootstrap_ci_upper": 0.9831758194576233
+        },
+        "Step 1 (Data Cleaning)": {
+          "n_features": 9812.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.971549801374183,
+          "cv_std": 0.012835125353623583,
+          "loo_auc": 0.9752513227513228,
+          "bootstrap_auc": 0.9667552317643552,
+          "bootstrap_std": 0.008176770039948583,
+          "bootstrap_ci_lower": 0.9486127903987953,
+          "bootstrap_ci_upper": 0.9794498093829478
+        },
+        "Step 2 (Regularization)": {
+          "n_features": 22.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9802918970473405,
+          "cv_std": 0.011904656827393039,
+          "loo_auc": 0.9800502645502647,
+          "bootstrap_auc": 0.9778993078428824,
+          "bootstrap_std": 0.0075932262779800554,
+          "bootstrap_ci_lower": 0.9625014604348195,
+          "bootstrap_ci_upper": 0.9907744844300387
+        },
+        "Step 3 (Wrappers)": {
+          "n_features": 22.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9802918970473405,
+          "cv_std": 0.011904656827393039,
+          "loo_auc": 0.9800502645502647,
+          "bootstrap_auc": 0.9778993078428824,
+          "bootstrap_std": 0.0075932262779800554,
+          "bootstrap_ci_lower": 0.9625014604348195,
+          "bootstrap_ci_upper": 0.9907744844300387
+        }
+      },
+      "seed": 2,
+      "n_selected": 22,
+      "panel": [
+        "ASPM_mRNA",
+        "CENPA_mRNA",
+        "DMD_mRNA",
+        "ESR1_mRNA",
+        "FAM83D_mRNA",
+        "FOXA1_mRNA",
+        "GINS1_mRNA",
+        "KRT16_mRNA",
+        "KRT17_mRNA",
+        "MIR6510_mRNA",
+        "MLPH_mRNA",
+        "MPHOSPH6_mRNA",
+        "NUF2_mRNA",
+        "SFRP1_mRNA",
+        "SMIM14_mRNA",
+        "SPRY2_mRNA",
+        "SRSF12_mRNA",
+        "SUV39H2_mRNA",
+        "TBC1D9_mRNA",
+        "TESMIN_mRNA",
+        "UBE2T_mRNA",
+        "ZNF516_mRNA"
+      ],
+      "recommended_step": "Step 2 (Regularization)",
+      "recommended_step_name": "Step 2 (Regularization)",
+      "quality": "RECOMMENDED",
+      "ranking_basis": "validation on the training split",
+      "ranking_score": 0.9796333416219571,
+      "cv_auc": 0.9802918970473405,
+      "selection_optimism_suspected": false,
+      "step1_votes_required": 2,
+      "n_last_step": 22,
+      "last_step_panel": [
+        "ASPM_mRNA",
+        "CENPA_mRNA",
+        "DMD_mRNA",
+        "ESR1_mRNA",
+        "FAM83D_mRNA",
+        "FOXA1_mRNA",
+        "GINS1_mRNA",
+        "KRT16_mRNA",
+        "KRT17_mRNA",
+        "MIR6510_mRNA",
+        "MLPH_mRNA",
+        "MPHOSPH6_mRNA",
+        "NUF2_mRNA",
+        "SFRP1_mRNA",
+        "SMIM14_mRNA",
+        "SPRY2_mRNA",
+        "SRSF12_mRNA",
+        "SUV39H2_mRNA",
+        "TBC1D9_mRNA",
+        "TESMIN_mRNA",
+        "UBE2T_mRNA",
+        "ZNF516_mRNA"
+      ],
+      "test_auc": 0.9650833155164745
+    },
+    {
+      "validation_by_step": {
+        "Step 0 (Reference)": {
+          "n_features": 11343.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9734222996127843,
+          "cv_std": 0.01778887717572337,
+          "loo_auc": 0.9749947089947091,
+          "bootstrap_auc": 0.9620755488350491,
+          "bootstrap_std": 0.013360657791116204,
+          "bootstrap_ci_lower": 0.9357348408244518,
+          "bootstrap_ci_upper": 0.9814715411573722
+        },
+        "Step 1 (Data Cleaning)": {
+          "n_features": 9837.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9695179125732846,
+          "cv_std": 0.01966675530216556,
+          "loo_auc": 0.9723968253968255,
+          "bootstrap_auc": 0.9614650318173159,
+          "bootstrap_std": 0.012497903587848726,
+          "bootstrap_ci_lower": 0.9366916120169503,
+          "bootstrap_ci_upper": 0.9790659709359021
+        },
+        "Step 2 (Regularization)": {
+          "n_features": 23.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9767691614825774,
+          "cv_std": 0.017622822134739986,
+          "loo_auc": 0.9711005291005292,
+          "bootstrap_auc": 0.9732695135851283,
+          "bootstrap_std": 0.008280261878808216,
+          "bootstrap_ci_lower": 0.9551956348104071,
+          "bootstrap_ci_upper": 0.9851027392493743
+        },
+        "Step 3 (Wrappers)": {
+          "n_features": 23.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9767691614825774,
+          "cv_std": 0.017622822134739986,
+          "loo_auc": 0.9711005291005292,
+          "bootstrap_auc": 0.9732695135851283,
+          "bootstrap_std": 0.008280261878808216,
+          "bootstrap_ci_lower": 0.9551956348104071,
+          "bootstrap_ci_upper": 0.9851027392493743
+        }
+      },
+      "seed": 3,
+      "n_selected": 23,
+      "panel": [
+        "ARMT1_mRNA",
+        "ARSG_mRNA",
+        "BCL2_mRNA",
+        "C2orf54_mRNA",
+        "C5AR2_mRNA",
+        "CENPA_mRNA",
+        "CTPS1_mRNA",
+        "ERBB4_mRNA",
+        "ESR1_mRNA",
+        "FAM83D_mRNA",
+        "FOXA1_mRNA",
+        "GATA3_mRNA",
+        "GINS1_mRNA",
+        "KRT17_mRNA",
+        "MLPH_mRNA",
+        "MPHOSPH6_mRNA",
+        "NUF2_mRNA",
+        "SFRP1_mRNA",
+        "SMIM14_mRNA",
+        "SPRY2_mRNA",
+        "SUSD3_mRNA",
+        "TPSAB1_mRNA",
+        "TRIM29_mRNA"
+      ],
+      "recommended_step": "Step 2 (Regularization)",
+      "recommended_step_name": "Step 2 (Regularization)",
+      "quality": "RECOMMENDED",
+      "ranking_basis": "validation on the training split",
+      "ranking_score": 0.9744770914127031,
+      "cv_auc": 0.9767691614825774,
+      "selection_optimism_suspected": false,
+      "step1_votes_required": 2,
+      "n_last_step": 23,
+      "last_step_panel": [
+        "ARMT1_mRNA",
+        "ARSG_mRNA",
+        "BCL2_mRNA",
+        "C2orf54_mRNA",
+        "C5AR2_mRNA",
+        "CENPA_mRNA",
+        "CTPS1_mRNA",
+        "ERBB4_mRNA",
+        "ESR1_mRNA",
+        "FAM83D_mRNA",
+        "FOXA1_mRNA",
+        "GATA3_mRNA",
+        "GINS1_mRNA",
+        "KRT17_mRNA",
+        "MLPH_mRNA",
+        "MPHOSPH6_mRNA",
+        "NUF2_mRNA",
+        "SFRP1_mRNA",
+        "SMIM14_mRNA",
+        "SPRY2_mRNA",
+        "SUSD3_mRNA",
+        "TPSAB1_mRNA",
+        "TRIM29_mRNA"
+      ],
+      "test_auc": 0.9680911197930457
+    },
+    {
+      "validation_by_step": {
+        "Step 0 (Reference)": {
+          "n_features": 11343.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9698569142875885,
+          "cv_std": 0.023452980277912632,
+          "loo_auc": 0.9686798941798942,
+          "bootstrap_auc": 0.9647936970526543,
+          "bootstrap_std": 0.010295880229764458,
+          "bootstrap_ci_lower": 0.9468707880124634,
+          "bootstrap_ci_upper": 0.9797842787325167
+        },
+        "Step 1 (Data Cleaning)": {
+          "n_features": 9845.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.969143635178571,
+          "cv_std": 0.021751538195092353,
+          "loo_auc": 0.974021164021164,
+          "bootstrap_auc": 0.9639630958215586,
+          "bootstrap_std": 0.009610112205335036,
+          "bootstrap_ci_lower": 0.9466459965305464,
+          "bootstrap_ci_upper": 0.9773205060033412
+        },
+        "Step 2 (Regularization)": {
+          "n_features": 25.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9701076979717759,
+          "cv_std": 0.0238173809954772,
+          "loo_auc": 0.9703253968253966,
+          "bootstrap_auc": 0.9715152990946331,
+          "bootstrap_std": 0.008776040610788925,
+          "bootstrap_ci_lower": 0.9540511991626862,
+          "bootstrap_ci_upper": 0.9869205064340055
+        },
+        "Step 3 (Wrappers)": {
+          "n_features": 25.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9701076979717759,
+          "cv_std": 0.0238173809954772,
+          "loo_auc": 0.9703253968253966,
+          "bootstrap_auc": 0.9715152990946331,
+          "bootstrap_std": 0.008776040610788925,
+          "bootstrap_ci_lower": 0.9540511991626862,
+          "bootstrap_ci_upper": 0.9869205064340055
+        }
+      },
+      "seed": 4,
+      "n_selected": 25,
+      "panel": [
+        "ARHGAP11A_mRNA",
+        "ATAD2_mRNA",
+        "BCL11A_mRNA",
+        "C2orf54_mRNA",
+        "C5AR2_mRNA",
+        "CENPA_mRNA",
+        "CENPW_mRNA",
+        "CMBL_mRNA",
+        "DSCC1_mRNA",
+        "ELOVL2_mRNA",
+        "ESR1_mRNA",
+        "FANCB_mRNA",
+        "FOXA1_mRNA",
+        "KRT16_mRNA",
+        "LINC00504_mRNA",
+        "MCM10_mRNA",
+        "MIA_mRNA",
+        "MLPH_mRNA",
+        "MPHOSPH6_mRNA",
+        "MTBP_mRNA",
+        "POLQ_mRNA",
+        "PRR15_mRNA",
+        "RAB6C_mRNA",
+        "RARG_mRNA",
+        "TIMELESS_mRNA"
+      ],
+      "recommended_step": "Step 2 (Regularization)",
+      "recommended_step_name": "Step 2 (Regularization)",
+      "quality": "RECOMMENDED",
+      "ranking_basis": "validation on the training split",
+      "ranking_score": 0.9705140229658954,
+      "cv_auc": 0.9701076979717759,
+      "selection_optimism_suspected": false,
+      "step1_votes_required": 2,
+      "n_last_step": 25,
+      "last_step_panel": [
+        "ARHGAP11A_mRNA",
+        "ATAD2_mRNA",
+        "BCL11A_mRNA",
+        "C2orf54_mRNA",
+        "C5AR2_mRNA",
+        "CENPA_mRNA",
+        "CENPW_mRNA",
+        "CMBL_mRNA",
+        "DSCC1_mRNA",
+        "ELOVL2_mRNA",
+        "ESR1_mRNA",
+        "FANCB_mRNA",
+        "FOXA1_mRNA",
+        "KRT16_mRNA",
+        "LINC00504_mRNA",
+        "MCM10_mRNA",
+        "MIA_mRNA",
+        "MLPH_mRNA",
+        "MPHOSPH6_mRNA",
+        "MTBP_mRNA",
+        "POLQ_mRNA",
+        "PRR15_mRNA",
+        "RAB6C_mRNA",
+        "RARG_mRNA",
+        "TIMELESS_mRNA"
+      ],
+      "test_auc": 0.9653984209813373
+    },
+    {
+      "validation_by_step": {
+        "Step 0 (Reference)": {
+          "n_features": 11343.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9772191452093638,
+          "cv_std": 0.007196704686365831,
+          "loo_auc": 0.9855291005291006,
+          "bootstrap_auc": 0.97058897131849,
+          "bootstrap_std": 0.007905781817680018,
+          "bootstrap_ci_lower": 0.9576686967046215,
+          "bootstrap_ci_upper": 0.982593221591025
+        },
+        "Step 1 (Data Cleaning)": {
+          "n_features": 9842.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9743243400611414,
+          "cv_std": 0.008992623205763347,
+          "loo_auc": 0.9837962962962963,
+          "bootstrap_auc": 0.9687377029237295,
+          "bootstrap_std": 0.008283321883356532,
+          "bootstrap_ci_lower": 0.9549164461146781,
+          "bootstrap_ci_upper": 0.9800210201046653
+        },
+        "Step 2 (Regularization)": {
+          "n_features": 22.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9764581899449164,
+          "cv_std": 0.013599637631316731,
+          "loo_auc": 0.9834999999999999,
+          "bootstrap_auc": 0.9696225751588534,
+          "bootstrap_std": 0.008905742906873841,
+          "bootstrap_ci_lower": 0.9515825539610234,
+          "bootstrap_ci_upper": 0.9837031504525348
+        },
+        "Step 3 (Wrappers)": {
+          "n_features": 22.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.9764581899449164,
+          "cv_std": 0.013599637631316731,
+          "loo_auc": 0.9834999999999999,
+          "bootstrap_auc": 0.9696225751588534,
+          "bootstrap_std": 0.008905742906873841,
+          "bootstrap_ci_lower": 0.9515825539610234,
+          "bootstrap_ci_upper": 0.9837031504525348
+        }
+      },
+      "seed": 5,
+      "n_selected": 22,
+      "panel": [
+        "ATAD2_mRNA",
+        "CASC1_mRNA",
+        "CENPA_mRNA",
+        "CENPW_mRNA",
+        "CHEK1_mRNA",
+        "CNKSR3_mRNA",
+        "EXO1_mRNA",
+        "FOXA1_mRNA",
+        "GSG2_mRNA",
+        "KCMF1_mRNA",
+        "KRT16_mRNA",
+        "KRT17_mRNA",
+        "MEIS1_mRNA",
+        "MIR4741_mRNA",
+        "MLPH_mRNA",
+        "MPHOSPH6_mRNA",
+        "NUF2_mRNA",
+        "PMAIP1_mRNA",
+        "SFRP1_mRNA",
+        "SLC7A8_mRNA",
+        "SPDEF_mRNA",
+        "TRPM3_mRNA"
+      ],
+      "recommended_step": "Step 2 (Regularization)",
+      "recommended_step_name": "Step 2 (Regularization)",
+      "quality": "RECOMMENDED",
+      "ranking_basis": "validation on the training split",
+      "ranking_score": 0.9765097387621715,
+      "cv_auc": 0.9764581899449164,
+      "selection_optimism_suspected": false,
+      "step1_votes_required": 2,
+      "n_last_step": 22,
+      "last_step_panel": [
+        "ATAD2_mRNA",
+        "CASC1_mRNA",
+        "CENPA_mRNA",
+        "CENPW_mRNA",
+        "CHEK1_mRNA",
+        "CNKSR3_mRNA",
+        "EXO1_mRNA",
+        "FOXA1_mRNA",
+        "GSG2_mRNA",
+        "KCMF1_mRNA",
+        "KRT16_mRNA",
+        "KRT17_mRNA",
+        "MEIS1_mRNA",
+        "MIR4741_mRNA",
+        "MLPH_mRNA",
+        "MPHOSPH6_mRNA",
+        "NUF2_mRNA",
+        "PMAIP1_mRNA",
+        "SFRP1_mRNA",
+        "SLC7A8_mRNA",
+        "SPDEF_mRNA",
+        "TRPM3_mRNA"
+      ],
+      "test_auc": 0.9273551286721877
+    }
+  ],
+  "summary": {
+    "panel_sizes": [
+      23,
+      22,
+      23,
+      25,
+      22
+    ],
+    "panel_size_mean": 23.0,
+    "panel_size_range": [
+      22,
+      25
+    ],
+    "core_size": 4,
+    "union_size": 70,
+    "core_fraction_of_mean_panel": 0.174,
+    "mean_pairwise_jaccard": 0.231,
+    "kuncheva_across_seeds": 0.369,
+    "core": [
+      "CENPA_mRNA",
+      "FOXA1_mRNA",
+      "MLPH_mRNA",
+      "MPHOSPH6_mRNA"
+    ],
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "test_auc": [
+      0.9682284324506896,
+      0.9650833155164745,
+      0.9680911197930457,
+      0.9653984209813373,
+      0.9273551286721877
+    ],
+    "recommended_steps": [
+      "Step 2 (Regularization)",
+      "Step 2 (Regularization)",
+      "Step 2 (Regularization)",
+      "Step 2 (Regularization)",
+      "Step 2 (Regularization)"
+    ],
+    "step1_votes_required": [
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "last_step": {
+      "panel_sizes": [
+        23,
+        22,
+        23,
+        25,
+        22
+      ],
+      "panel_size_mean": 23.0,
+      "panel_size_range": [
+        22,
+        25
+      ],
+      "core_size": 4,
+      "union_size": 70,
+      "core_fraction_of_mean_panel": 0.174,
+      "mean_pairwise_jaccard": 0.231,
+      "kuncheva_across_seeds": 0.369,
+      "core": [
+        "CENPA_mRNA",
+        "FOXA1_mRNA",
+        "MLPH_mRNA",
+        "MPHOSPH6_mRNA"
+      ]
+    },
+    "step_choice": [
+      {
+        "seed": 1,
+        "top_scoring_step": "Step 2 (Regularization)",
+        "band": 0.0079,
+        "band_set_by": "bootstrap",
+        "band_parts": {
+          "cv": 0.0043,
+          "bootstrap": 0.0079,
+          "ci": 0.007,
+          "floor": 0.005
+        },
+        "scores": {
+          "Step 0 (Reference)": 0.9754,
+          "Step 1 (Data Cleaning)": 0.9727,
+          "Step 2 (Regularization)": 0.977,
+          "Step 3 (Wrappers)": 0.977
+        },
+        "gap_to_top": {
+          "Step 0 (Reference)": 0.0016,
+          "Step 1 (Data Cleaning)": 0.0042,
+          "Step 2 (Regularization)": 0.0,
+          "Step 3 (Wrappers)": 0.0
+        },
+        "inside_band": [
+          "Step 0 (Reference)",
+          "Step 1 (Data Cleaning)",
+          "Step 2 (Regularization)",
+          "Step 3 (Wrappers)"
+        ],
+        "chosen": "Step 2 (Regularization)",
+        "n_selected": 23
+      },
+      {
+        "seed": 2,
+        "top_scoring_step": "Step 2 (Regularization)",
+        "band": 0.0076,
+        "band_set_by": "bootstrap",
+        "band_parts": {
+          "cv": 0.0038,
+          "bootstrap": 0.0076,
+          "ci": 0.0072,
+          "floor": 0.005
+        },
+        "scores": {
+          "Step 0 (Reference)": 0.9725,
+          "Step 1 (Data Cleaning)": 0.9713,
+          "Step 2 (Regularization)": 0.9796,
+          "Step 3 (Wrappers)": 0.9796
+        },
+        "gap_to_top": {
+          "Step 0 (Reference)": 0.0072,
+          "Step 1 (Data Cleaning)": 0.0084,
+          "Step 2 (Regularization)": 0.0,
+          "Step 3 (Wrappers)": 0.0
+        },
+        "inside_band": [
+          "Step 0 (Reference)",
+          "Step 2 (Regularization)",
+          "Step 3 (Wrappers)"
+        ],
+        "chosen": "Step 2 (Regularization)",
+        "n_selected": 22
+      },
+      {
+        "seed": 3,
+        "top_scoring_step": "Step 2 (Regularization)",
+        "band": 0.0083,
+        "band_set_by": "bootstrap",
+        "band_parts": {
+          "cv": 0.0056,
+          "bootstrap": 0.0083,
+          "ci": 0.0076,
+          "floor": 0.005
+        },
+        "scores": {
+          "Step 0 (Reference)": 0.971,
+          "Step 1 (Data Cleaning)": 0.9682,
+          "Step 2 (Regularization)": 0.9745,
+          "Step 3 (Wrappers)": 0.9745
+        },
+        "gap_to_top": {
+          "Step 0 (Reference)": 0.0035,
+          "Step 1 (Data Cleaning)": 0.0063,
+          "Step 2 (Regularization)": 0.0,
+          "Step 3 (Wrappers)": 0.0
+        },
+        "inside_band": [
+          "Step 0 (Reference)",
+          "Step 1 (Data Cleaning)",
+          "Step 2 (Regularization)",
+          "Step 3 (Wrappers)"
+        ],
+        "chosen": "Step 2 (Regularization)",
+        "n_selected": 23
+      },
+      {
+        "seed": 4,
+        "top_scoring_step": "Step 2 (Regularization)",
+        "band": 0.0088,
+        "band_set_by": "bootstrap",
+        "band_parts": {
+          "cv": 0.0075,
+          "bootstrap": 0.0088,
+          "ci": 0.0084,
+          "floor": 0.005
+        },
+        "scores": {
+          "Step 0 (Reference)": 0.9683,
+          "Step 1 (Data Cleaning)": 0.9691,
+          "Step 2 (Regularization)": 0.9705,
+          "Step 3 (Wrappers)": 0.9705
+        },
+        "gap_to_top": {
+          "Step 0 (Reference)": 0.0022,
+          "Step 1 (Data Cleaning)": 0.0014,
+          "Step 2 (Regularization)": 0.0,
+          "Step 3 (Wrappers)": 0.0
+        },
+        "inside_band": [
+          "Step 0 (Reference)",
+          "Step 1 (Data Cleaning)",
+          "Step 2 (Regularization)",
+          "Step 3 (Wrappers)"
+        ],
+        "chosen": "Step 2 (Regularization)",
+        "n_selected": 25
+      },
+      {
+        "seed": 5,
+        "top_scoring_step": "Step 0 (Reference)",
+        "band": 0.0079,
+        "band_set_by": "bootstrap",
+        "band_parts": {
+          "cv": 0.0023,
+          "bootstrap": 0.0079,
+          "ci": 0.0064,
+          "floor": 0.005
+        },
+        "scores": {
+          "Step 0 (Reference)": 0.9776,
+          "Step 1 (Data Cleaning)": 0.9753,
+          "Step 2 (Regularization)": 0.9765,
+          "Step 3 (Wrappers)": 0.9765
+        },
+        "gap_to_top": {
+          "Step 0 (Reference)": 0.0,
+          "Step 1 (Data Cleaning)": 0.0023,
+          "Step 2 (Regularization)": 0.0011,
+          "Step 3 (Wrappers)": 0.0011
+        },
+        "inside_band": [
+          "Step 0 (Reference)",
+          "Step 1 (Data Cleaning)",
+          "Step 2 (Regularization)",
+          "Step 3 (Wrappers)"
+        ],
+        "chosen": "Step 2 (Regularization)",
+        "n_selected": 22
+      }
+    ]
+  }
+}

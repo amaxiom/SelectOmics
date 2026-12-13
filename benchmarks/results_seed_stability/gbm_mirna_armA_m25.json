@@ -1,0 +1,809 @@
+{
+  "tier": "gbm_mirna",
+  "arm": "armA_m25",
+  "meta": {
+    "target": "Label",
+    "n_features": 286,
+    "n_samples": 244
+  },
+  "truth": null,
+  "runs": [
+    {
+      "validation_by_step": {
+        "Step 0 (Reference)": {
+          "n_features": 286.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8404856113385527,
+          "cv_std": 0.06962587384792503,
+          "loo_auc": 0.8567878787878789,
+          "bootstrap_auc": 0.8191063129416318,
+          "bootstrap_std": 0.02997975151323032,
+          "bootstrap_ci_lower": 0.7650415106830416,
+          "bootstrap_ci_upper": 0.8628970720873544
+        },
+        "Step 1 (Data Cleaning)": {
+          "n_features": 153.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8504074223706578,
+          "cv_std": 0.06386763147607012,
+          "loo_auc": 0.8624983164983164,
+          "bootstrap_auc": 0.8230307351724669,
+          "bootstrap_std": 0.029609228928907085,
+          "bootstrap_ci_lower": 0.7614619542662833,
+          "bootstrap_ci_upper": 0.8710407463748979
+        },
+        "Step 2 (Regularization)": {
+          "n_features": 55.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8679789287509875,
+          "cv_std": 0.05196579855131371,
+          "loo_auc": 0.884006734006734,
+          "bootstrap_auc": 0.8553524647899466,
+          "bootstrap_std": 0.025540753029075148,
+          "bootstrap_ci_lower": 0.8031550089715431,
+          "bootstrap_ci_upper": 0.8993441781106526
+        },
+        "Step 3 (Wrappers)": {
+          "n_features": 8.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8332397651368241,
+          "cv_std": 0.07200807768881202,
+          "loo_auc": 0.8414646464646466,
+          "bootstrap_auc": 0.8276948962975526,
+          "bootstrap_std": 0.030114770565721528,
+          "bootstrap_ci_lower": 0.7677056141950233,
+          "bootstrap_ci_upper": 0.8724097669137937
+        }
+      },
+      "seed": 1,
+      "n_selected": 55,
+      "panel": [
+        "hsa.mir.1.2_miRNA",
+        "hsa.mir.100_miRNA",
+        "hsa.mir.102b_miRNA",
+        "hsa.mir.103a.2_miRNA",
+        "hsa.mir.104b_miRNA",
+        "hsa.mir.106b.2_miRNA",
+        "hsa.mir.107b_miRNA",
+        "hsa.mir.112a_miRNA",
+        "hsa.mir.112b_miRNA",
+        "hsa.mir.113b_miRNA",
+        "hsa.mir.1228_miRNA",
+        "hsa.mir.1245a_miRNA",
+        "hsa.mir.125b.1_miRNA",
+        "hsa.mir.130b_miRNA",
+        "hsa.mir.135b.2_miRNA",
+        "hsa.mir.140_miRNA",
+        "hsa.mir.144_miRNA",
+        "hsa.mir.145_miRNA",
+        "hsa.mir.146b.2_miRNA",
+        "hsa.mir.150.1_miRNA",
+        "hsa.mir.152.1_miRNA",
+        "hsa.mir.152.2_miRNA",
+        "hsa.mir.154.1_miRNA",
+        "hsa.mir.15a_miRNA",
+        "hsa.mir.188.2_miRNA",
+        "hsa.mir.190a_miRNA",
+        "hsa.mir.194.1_miRNA",
+        "hsa.mir.197_miRNA",
+        "hsa.mir.19b.2_miRNA",
+        "hsa.mir.200a_miRNA",
+        "hsa.mir.20a_miRNA",
+        "hsa.mir.210_miRNA",
+        "hsa.mir.212_miRNA",
+        "hsa.mir.224_miRNA",
+        "hsa.mir.27b_miRNA",
+        "hsa.mir.29b.1_miRNA",
+        "hsa.mir.30a_miRNA",
+        "hsa.mir.30b_miRNA",
+        "hsa.mir.30c.2_miRNA",
+        "hsa.mir.30e_miRNA",
+        "hsa.mir.335_miRNA",
+        "hsa.mir.33a_miRNA",
+        "hsa.mir.34b_miRNA",
+        "hsa.mir.369_miRNA",
+        "hsa.mir.374b_miRNA",
+        "hsa.mir.378c_miRNA",
+        "hsa.mir.379_miRNA",
+        "hsa.mir.411_miRNA",
+        "hsa.mir.451a_miRNA",
+        "hsa.mir.629_miRNA",
+        "hsa.mir.6716_miRNA",
+        "hsa.mir.671_miRNA",
+        "hsa.mir.6842_miRNA",
+        "hsa.mir.9.3_miRNA",
+        "hsa.mir.96_miRNA"
+      ],
+      "recommended_step": "Step 2 (Regularization)",
+      "recommended_step_name": "Step 2 (Regularization)",
+      "quality": "RECOMMENDED",
+      "ranking_basis": "validation on the training split",
+      "ranking_score": 0.868829264074664,
+      "cv_auc": 0.8679789287509875,
+      "selection_optimism_suspected": false,
+      "step1_votes_required": 2,
+      "n_last_step": 8,
+      "last_step_panel": [
+        "hsa.mir.100_miRNA",
+        "hsa.mir.135b.2_miRNA",
+        "hsa.mir.140_miRNA",
+        "hsa.mir.146b.2_miRNA",
+        "hsa.mir.19b.2_miRNA",
+        "hsa.mir.20a_miRNA",
+        "hsa.mir.27b_miRNA",
+        "hsa.mir.30a_miRNA"
+      ],
+      "test_auc": 0.8885003417634996
+    },
+    {
+      "validation_by_step": {
+        "Step 0 (Reference)": {
+          "n_features": 286.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8622808901338314,
+          "cv_std": 0.062135333906164054,
+          "loo_auc": 0.8772020202020201,
+          "bootstrap_auc": 0.8436983816462535,
+          "bootstrap_std": 0.03177553186248906,
+          "bootstrap_ci_lower": 0.7770821488699771,
+          "bootstrap_ci_upper": 0.8921182725726088
+        },
+        "Step 1 (Data Cleaning)": {
+          "n_features": 199.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8682641133376429,
+          "cv_std": 0.06145900436162196,
+          "loo_auc": 0.8783097643097642,
+          "bootstrap_auc": 0.8495113952767831,
+          "bootstrap_std": 0.030609756538639867,
+          "bootstrap_ci_lower": 0.79157595926386,
+          "bootstrap_ci_upper": 0.8930793828032225
+        },
+        "Step 2 (Regularization)": {
+          "n_features": 36.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.901703135100194,
+          "cv_std": 0.04423617958472822,
+          "loo_auc": 0.9037542087542085,
+          "bootstrap_auc": 0.8837994713253693,
+          "bootstrap_std": 0.02646396335785316,
+          "bootstrap_ci_lower": 0.8397627647993156,
+          "bootstrap_ci_upper": 0.92917008102433
+        },
+        "Step 3 (Wrappers)": {
+          "n_features": 8.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8618069680863799,
+          "cv_std": 0.055019538396682506,
+          "loo_auc": 0.8595252525252526,
+          "bootstrap_auc": 0.8454615291771578,
+          "bootstrap_std": 0.029432429223393296,
+          "bootstrap_ci_lower": 0.7866612036497518,
+          "bootstrap_ci_upper": 0.8808229262778209
+        }
+      },
+      "seed": 2,
+      "n_selected": 36,
+      "panel": [
+        "hsa.let.7f.1_miRNA",
+        "hsa.mir.100_miRNA",
+        "hsa.mir.103a_miRNA",
+        "hsa.mir.105b_miRNA",
+        "hsa.mir.106b.2_miRNA",
+        "hsa.mir.113b_miRNA",
+        "hsa.mir.1245a_miRNA",
+        "hsa.mir.130b_miRNA",
+        "hsa.mir.135b.2_miRNA",
+        "hsa.mir.140_miRNA",
+        "hsa.mir.142.1_miRNA",
+        "hsa.mir.144_miRNA",
+        "hsa.mir.145_miRNA",
+        "hsa.mir.146a.2_miRNA",
+        "hsa.mir.146b.2_miRNA",
+        "hsa.mir.150.1_miRNA",
+        "hsa.mir.151a_miRNA",
+        "hsa.mir.152.1_miRNA",
+        "hsa.mir.154.1_miRNA",
+        "hsa.mir.154.2_miRNA",
+        "hsa.mir.192_miRNA",
+        "hsa.mir.193a_miRNA",
+        "hsa.mir.194.1_miRNA",
+        "hsa.mir.197_miRNA",
+        "hsa.mir.19b.2_miRNA",
+        "hsa.mir.200b_miRNA",
+        "hsa.mir.20a_miRNA",
+        "hsa.mir.27b_miRNA",
+        "hsa.mir.30a_miRNA",
+        "hsa.mir.30b_miRNA",
+        "hsa.mir.30c.2_miRNA",
+        "hsa.mir.339_miRNA",
+        "hsa.mir.3934_miRNA",
+        "hsa.mir.543_miRNA",
+        "hsa.mir.766_miRNA",
+        "hsa.mir.935_miRNA"
+      ],
+      "recommended_step": "Step 2 (Regularization)",
+      "recommended_step_name": "Step 2 (Regularization)",
+      "quality": "RECOMMENDED",
+      "ranking_basis": "validation on the training split",
+      "ranking_score": 0.8977399875699914,
+      "cv_auc": 0.901703135100194,
+      "selection_optimism_suspected": false,
+      "step1_votes_required": 2,
+      "n_last_step": 8,
+      "last_step_panel": [
+        "hsa.mir.1245a_miRNA",
+        "hsa.mir.130b_miRNA",
+        "hsa.mir.135b.2_miRNA",
+        "hsa.mir.140_miRNA",
+        "hsa.mir.146b.2_miRNA",
+        "hsa.mir.19b.2_miRNA",
+        "hsa.mir.27b_miRNA",
+        "hsa.mir.30a_miRNA"
+      ],
+      "test_auc": 0.8670902516842137
+    },
+    {
+      "validation_by_step": {
+        "Step 0 (Reference)": {
+          "n_features": 286.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8283254866048985,
+          "cv_std": 0.06054407173823173,
+          "loo_auc": 0.8294208754208754,
+          "bootstrap_auc": 0.8252488373590496,
+          "bootstrap_std": 0.026361868626592965,
+          "bootstrap_ci_lower": 0.7784103746751454,
+          "bootstrap_ci_upper": 0.8730639721713926
+        },
+        "Step 1 (Data Cleaning)": {
+          "n_features": 195.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8293985222294045,
+          "cv_std": 0.055788269297072986,
+          "loo_auc": 0.8356195286195287,
+          "bootstrap_auc": 0.8309569003396444,
+          "bootstrap_std": 0.02372278715539194,
+          "bootstrap_ci_lower": 0.7964232899808718,
+          "bootstrap_ci_upper": 0.8747952991838944
+        },
+        "Step 2 (Regularization)": {
+          "n_features": 37.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8560986437309966,
+          "cv_std": 0.05480502354035192,
+          "loo_auc": 0.861158249158249,
+          "bootstrap_auc": 0.8599957804388471,
+          "bootstrap_std": 0.02758444124155816,
+          "bootstrap_ci_lower": 0.8162286469304622,
+          "bootstrap_ci_upper": 0.9082791160642534
+        },
+        "Step 3 (Wrappers)": {
+          "n_features": 5.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8068930067753599,
+          "cv_std": 0.03540357202298695,
+          "loo_auc": 0.8029932659932661,
+          "bootstrap_auc": 0.7972181048776069,
+          "bootstrap_std": 0.026515635096676492,
+          "bootstrap_ci_lower": 0.738976813909632,
+          "bootstrap_ci_upper": 0.838607073715085
+        }
+      },
+      "seed": 3,
+      "n_selected": 37,
+      "panel": [
+        "hsa.let.7f.1_miRNA",
+        "hsa.mir.103a.2_miRNA",
+        "hsa.mir.106b.2_miRNA",
+        "hsa.mir.113b_miRNA",
+        "hsa.mir.1228_miRNA",
+        "hsa.mir.1245a_miRNA",
+        "hsa.mir.130b_miRNA",
+        "hsa.mir.135b.2_miRNA",
+        "hsa.mir.140_miRNA",
+        "hsa.mir.142.1_miRNA",
+        "hsa.mir.145_miRNA",
+        "hsa.mir.146a.2_miRNA",
+        "hsa.mir.146b.2_miRNA",
+        "hsa.mir.150.1_miRNA",
+        "hsa.mir.15a_miRNA",
+        "hsa.mir.184_miRNA",
+        "hsa.mir.188.2_miRNA",
+        "hsa.mir.192_miRNA",
+        "hsa.mir.193a_miRNA",
+        "hsa.mir.197_miRNA",
+        "hsa.mir.19b.2_miRNA",
+        "hsa.mir.200a_miRNA",
+        "hsa.mir.200b_miRNA",
+        "hsa.mir.212_miRNA",
+        "hsa.mir.27b_miRNA",
+        "hsa.mir.3065_miRNA",
+        "hsa.mir.30a_miRNA",
+        "hsa.mir.30b_miRNA",
+        "hsa.mir.320a_miRNA",
+        "hsa.mir.323a_miRNA",
+        "hsa.mir.335_miRNA",
+        "hsa.mir.431_miRNA",
+        "hsa.mir.451a_miRNA",
+        "hsa.mir.582_miRNA",
+        "hsa.mir.6511b.2_miRNA",
+        "hsa.mir.6842_miRNA",
+        "hsa.mir.6854_miRNA"
+      ],
+      "recommended_step": "Step 2 (Regularization)",
+      "recommended_step_name": "Step 2 (Regularization)",
+      "quality": "RECOMMENDED",
+      "ranking_basis": "validation on the training split",
+      "ranking_score": 0.8583378292647723,
+      "cv_auc": 0.8560986437309966,
+      "selection_optimism_suspected": false,
+      "step1_votes_required": 2,
+      "n_last_step": 5,
+      "last_step_panel": [
+        "hsa.mir.135b.2_miRNA",
+        "hsa.mir.140_miRNA",
+        "hsa.mir.146b.2_miRNA",
+        "hsa.mir.19b.2_miRNA",
+        "hsa.mir.27b_miRNA"
+      ],
+      "test_auc": 0.8780170169118602
+    },
+    {
+      "validation_by_step": {
+        "Step 0 (Reference)": {
+          "n_features": 286.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8591231176231177,
+          "cv_std": 0.07143305756610893,
+          "loo_auc": 0.8320370370370369,
+          "bootstrap_auc": 0.8327443379348599,
+          "bootstrap_std": 0.029189880716303518,
+          "bootstrap_ci_lower": 0.7780664705434437,
+          "bootstrap_ci_upper": 0.8717241020280987
+        },
+        "Step 1 (Data Cleaning)": {
+          "n_features": 164.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8585649045943164,
+          "cv_std": 0.05984261281704212,
+          "loo_auc": 0.8335319865319865,
+          "bootstrap_auc": 0.8330514744748885,
+          "bootstrap_std": 0.031317458003082166,
+          "bootstrap_ci_lower": 0.7762061254981115,
+          "bootstrap_ci_upper": 0.8836184930845179
+        },
+        "Step 2 (Regularization)": {
+          "n_features": 47.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8724208384208384,
+          "cv_std": 0.06063870385211558,
+          "loo_auc": 0.8565252525252525,
+          "bootstrap_auc": 0.8605679501204049,
+          "bootstrap_std": 0.027032836176965745,
+          "bootstrap_ci_lower": 0.8107050549764063,
+          "bootstrap_ci_upper": 0.9036536066651117
+        },
+        "Step 3 (Wrappers)": {
+          "n_features": 9.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8405753100385452,
+          "cv_std": 0.040950346810637715,
+          "loo_auc": 0.836063973063973,
+          "bootstrap_auc": 0.8369132386257653,
+          "bootstrap_std": 0.022835210347694153,
+          "bootstrap_ci_lower": 0.7985995803389659,
+          "bootstrap_ci_upper": 0.8778817167900886
+        }
+      },
+      "seed": 4,
+      "n_selected": 9,
+      "panel": [
+        "hsa.mir.1245a_miRNA",
+        "hsa.mir.130b_miRNA",
+        "hsa.mir.140_miRNA",
+        "hsa.mir.146b.2_miRNA",
+        "hsa.mir.151a_miRNA",
+        "hsa.mir.20a_miRNA",
+        "hsa.mir.27b_miRNA",
+        "hsa.mir.30a_miRNA",
+        "hsa.mir.320a_miRNA"
+      ],
+      "recommended_step": "Step 3 (Wrappers)",
+      "recommended_step_name": "Step 3 (Wrappers)",
+      "quality": "RECOMMENDED",
+      "ranking_basis": "validation on the training split",
+      "ranking_score": 0.8385319579417072,
+      "cv_auc": 0.8405753100385452,
+      "selection_optimism_suspected": false,
+      "step1_votes_required": 2,
+      "n_last_step": 9,
+      "last_step_panel": [
+        "hsa.mir.1245a_miRNA",
+        "hsa.mir.130b_miRNA",
+        "hsa.mir.140_miRNA",
+        "hsa.mir.146b.2_miRNA",
+        "hsa.mir.151a_miRNA",
+        "hsa.mir.20a_miRNA",
+        "hsa.mir.27b_miRNA",
+        "hsa.mir.30a_miRNA",
+        "hsa.mir.320a_miRNA"
+      ],
+      "test_auc": 0.8071610467148529
+    },
+    {
+      "validation_by_step": {
+        "Step 0 (Reference)": {
+          "n_features": 286.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8595655121022768,
+          "cv_std": 0.07855394832076211,
+          "loo_auc": 0.8724814814814814,
+          "bootstrap_auc": 0.8409394788416491,
+          "bootstrap_std": 0.03428797674264965,
+          "bootstrap_ci_lower": 0.7732055520818456,
+          "bootstrap_ci_upper": 0.8949179199329735
+        },
+        "Step 1 (Data Cleaning)": {
+          "n_features": 198.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8592078245828245,
+          "cv_std": 0.08114072005134916,
+          "loo_auc": 0.8710202020202019,
+          "bootstrap_auc": 0.8416449551816697,
+          "bootstrap_std": 0.033198247499798286,
+          "bootstrap_ci_lower": 0.7824704239601866,
+          "bootstrap_ci_upper": 0.8978510995933773
+        },
+        "Step 2 (Regularization)": {
+          "n_features": 29.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8850179140032082,
+          "cv_std": 0.05906200480939534,
+          "loo_auc": 0.9105185185185185,
+          "bootstrap_auc": 0.8713017159355735,
+          "bootstrap_std": 0.027635983610652934,
+          "bootstrap_ci_lower": 0.8260367657031105,
+          "bootstrap_ci_upper": 0.9259245790389907
+        },
+        "Step 3 (Wrappers)": {
+          "n_features": 29.0,
+          "cv_folds": 10.0,
+          "cv_auc": 0.8850179140032082,
+          "cv_std": 0.05906200480939534,
+          "loo_auc": 0.9105185185185185,
+          "bootstrap_auc": 0.8713017159355735,
+          "bootstrap_std": 0.027635983610652934,
+          "bootstrap_ci_lower": 0.8260367657031105,
+          "bootstrap_ci_upper": 0.9259245790389907
+        }
+      },
+      "seed": 5,
+      "n_selected": 29,
+      "panel": [
+        "hsa.mir.103a_miRNA",
+        "hsa.mir.113b_miRNA",
+        "hsa.mir.1245a_miRNA",
+        "hsa.mir.130b_miRNA",
+        "hsa.mir.135b.2_miRNA",
+        "hsa.mir.140_miRNA",
+        "hsa.mir.146a.2_miRNA",
+        "hsa.mir.146b.2_miRNA",
+        "hsa.mir.150.1_miRNA",
+        "hsa.mir.19b.2_miRNA",
+        "hsa.mir.200a_miRNA",
+        "hsa.mir.200b_miRNA",
+        "hsa.mir.20a_miRNA",
+        "hsa.mir.212_miRNA",
+        "hsa.mir.27b_miRNA",
+        "hsa.mir.30a_miRNA",
+        "hsa.mir.30b_miRNA",
+        "hsa.mir.320a_miRNA",
+        "hsa.mir.324_miRNA",
+        "hsa.mir.3614_miRNA",
+        "hsa.mir.378c_miRNA",
+        "hsa.mir.3913.1_miRNA",
+        "hsa.mir.3934_miRNA",
+        "hsa.mir.582_miRNA",
+        "hsa.mir.629_miRNA",
+        "hsa.mir.671_miRNA",
+        "hsa.mir.6842_miRNA",
+        "hsa.mir.766_miRNA",
+        "hsa.mir.95_miRNA"
+      ],
+      "recommended_step": "Step 2 (Regularization)",
+      "recommended_step_name": "Step 2 (Regularization)",
+      "quality": "RECOMMENDED",
+      "ranking_basis": "validation on the training split",
+      "ranking_score": 0.8879640156151271,
+      "cv_auc": 0.8850179140032082,
+      "selection_optimism_suspected": false,
+      "step1_votes_required": 2,
+      "n_last_step": 29,
+      "last_step_panel": [
+        "hsa.mir.103a_miRNA",
+        "hsa.mir.113b_miRNA",
+        "hsa.mir.1245a_miRNA",
+        "hsa.mir.130b_miRNA",
+        "hsa.mir.135b.2_miRNA",
+        "hsa.mir.140_miRNA",
+        "hsa.mir.146a.2_miRNA",
+        "hsa.mir.146b.2_miRNA",
+        "hsa.mir.150.1_miRNA",
+        "hsa.mir.19b.2_miRNA",
+        "hsa.mir.200a_miRNA",
+        "hsa.mir.200b_miRNA",
+        "hsa.mir.20a_miRNA",
+        "hsa.mir.212_miRNA",
+        "hsa.mir.27b_miRNA",
+        "hsa.mir.30a_miRNA",
+        "hsa.mir.30b_miRNA",
+        "hsa.mir.320a_miRNA",
+        "hsa.mir.324_miRNA",
+        "hsa.mir.3614_miRNA",
+        "hsa.mir.378c_miRNA",
+        "hsa.mir.3913.1_miRNA",
+        "hsa.mir.3934_miRNA",
+        "hsa.mir.582_miRNA",
+        "hsa.mir.629_miRNA",
+        "hsa.mir.671_miRNA",
+        "hsa.mir.6842_miRNA",
+        "hsa.mir.766_miRNA",
+        "hsa.mir.95_miRNA"
+      ],
+      "test_auc": 0.8836447145531814
+    }
+  ],
+  "summary": {
+    "panel_sizes": [
+      55,
+      36,
+      37,
+      9,
+      29
+    ],
+    "mean_overlap_coefficient": 0.692,
+    "distinct_features": 82,
+    "recurrence": {
+      "5": 6,
+      "4": 6,
+      "3": 9,
+      "2": 24,
+      "1": 37
+    },
+    "recurrent_set_size": 12,
+    "panel_size_mean": 33.2,
+    "panel_size_range": [
+      9,
+      55
+    ],
+    "core_size": 6,
+    "union_size": 82,
+    "core_fraction_of_mean_panel": 0.181,
+    "mean_pairwise_jaccard": 0.28,
+    "kuncheva_across_seeds": 0.357,
+    "core": [
+      "hsa.mir.1245a_miRNA",
+      "hsa.mir.130b_miRNA",
+      "hsa.mir.140_miRNA",
+      "hsa.mir.146b.2_miRNA",
+      "hsa.mir.27b_miRNA",
+      "hsa.mir.30a_miRNA"
+    ],
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "test_auc": [
+      0.8885003417634996,
+      0.8670902516842137,
+      0.8780170169118602,
+      0.8071610467148529,
+      0.8836447145531814
+    ],
+    "recommended_steps": [
+      "Step 2 (Regularization)",
+      "Step 2 (Regularization)",
+      "Step 2 (Regularization)",
+      "Step 3 (Wrappers)",
+      "Step 2 (Regularization)"
+    ],
+    "step1_votes_required": [
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "last_step": {
+      "panel_sizes": [
+        8,
+        8,
+        5,
+        9,
+        29
+      ],
+      "mean_overlap_coefficient": 0.849,
+      "distinct_features": 31,
+      "recurrence": {
+        "5": 3,
+        "4": 3,
+        "3": 3,
+        "2": 1,
+        "1": 21
+      },
+      "recurrent_set_size": 6,
+      "panel_size_mean": 11.8,
+      "panel_size_range": [
+        5,
+        29
+      ],
+      "core_size": 3,
+      "union_size": 31,
+      "core_fraction_of_mean_panel": 0.254,
+      "mean_pairwise_jaccard": 0.403,
+      "kuncheva_across_seeds": 0.532,
+      "core": [
+        "hsa.mir.140_miRNA",
+        "hsa.mir.146b.2_miRNA",
+        "hsa.mir.27b_miRNA"
+      ]
+    },
+    "step_choice": [
+      {
+        "seed": 1,
+        "top_scoring_step": "Step 2 (Regularization)",
+        "band": 0.0255,
+        "band_set_by": "bootstrap",
+        "band_parts": {
+          "cv": 0.0164,
+          "bootstrap": 0.0255,
+          "ci": 0.0245,
+          "floor": 0.005
+        },
+        "scores": {
+          "Step 0 (Reference)": 0.8392,
+          "Step 1 (Data Cleaning)": 0.8466,
+          "Step 2 (Regularization)": 0.8688,
+          "Step 3 (Wrappers)": 0.8339
+        },
+        "gap_to_top": {
+          "Step 0 (Reference)": 0.0296,
+          "Step 1 (Data Cleaning)": 0.0222,
+          "Step 2 (Regularization)": 0.0,
+          "Step 3 (Wrappers)": 0.0349
+        },
+        "inside_band": [
+          "Step 1 (Data Cleaning)",
+          "Step 2 (Regularization)"
+        ],
+        "chosen": "Step 2 (Regularization)",
+        "n_selected": 55
+      },
+      {
+        "seed": 2,
+        "top_scoring_step": "Step 2 (Regularization)",
+        "band": 0.0265,
+        "band_set_by": "bootstrap",
+        "band_parts": {
+          "cv": 0.014,
+          "bootstrap": 0.0265,
+          "ci": 0.0228,
+          "floor": 0.005
+        },
+        "scores": {
+          "Step 0 (Reference)": 0.8614,
+          "Step 1 (Data Cleaning)": 0.8661,
+          "Step 2 (Regularization)": 0.8977,
+          "Step 3 (Wrappers)": 0.8572
+        },
+        "gap_to_top": {
+          "Step 0 (Reference)": 0.0364,
+          "Step 1 (Data Cleaning)": 0.0317,
+          "Step 2 (Regularization)": 0.0,
+          "Step 3 (Wrappers)": 0.0406
+        },
+        "inside_band": [
+          "Step 2 (Regularization)"
+        ],
+        "chosen": "Step 2 (Regularization)",
+        "n_selected": 36
+      },
+      {
+        "seed": 3,
+        "top_scoring_step": "Step 2 (Regularization)",
+        "band": 0.0276,
+        "band_set_by": "bootstrap",
+        "band_parts": {
+          "cv": 0.0173,
+          "bootstrap": 0.0276,
+          "ci": 0.0235,
+          "floor": 0.005
+        },
+        "scores": {
+          "Step 0 (Reference)": 0.8278,
+          "Step 1 (Data Cleaning)": 0.8313,
+          "Step 2 (Regularization)": 0.8583,
+          "Step 3 (Wrappers)": 0.8035
+        },
+        "gap_to_top": {
+          "Step 0 (Reference)": 0.0305,
+          "Step 1 (Data Cleaning)": 0.027,
+          "Step 2 (Regularization)": 0.0,
+          "Step 3 (Wrappers)": 0.0548
+        },
+        "inside_band": [
+          "Step 1 (Data Cleaning)",
+          "Step 2 (Regularization)"
+        ],
+        "chosen": "Step 2 (Regularization)",
+        "n_selected": 37
+      },
+      {
+        "seed": 4,
+        "top_scoring_step": "Step 2 (Regularization)",
+        "band": 0.027,
+        "band_set_by": "bootstrap",
+        "band_parts": {
+          "cv": 0.0192,
+          "bootstrap": 0.027,
+          "ci": 0.0237,
+          "floor": 0.005
+        },
+        "scores": {
+          "Step 0 (Reference)": 0.8458,
+          "Step 1 (Data Cleaning)": 0.8459,
+          "Step 2 (Regularization)": 0.8655,
+          "Step 3 (Wrappers)": 0.8385
+        },
+        "gap_to_top": {
+          "Step 0 (Reference)": 0.0197,
+          "Step 1 (Data Cleaning)": 0.0196,
+          "Step 2 (Regularization)": 0.0,
+          "Step 3 (Wrappers)": 0.027
+        },
+        "inside_band": [
+          "Step 0 (Reference)",
+          "Step 1 (Data Cleaning)",
+          "Step 2 (Regularization)",
+          "Step 3 (Wrappers)"
+        ],
+        "chosen": "Step 3 (Wrappers)",
+        "n_selected": 9
+      },
+      {
+        "seed": 5,
+        "top_scoring_step": "Step 2 (Regularization)",
+        "band": 0.0276,
+        "band_set_by": "bootstrap",
+        "band_parts": {
+          "cv": 0.0187,
+          "bootstrap": 0.0276,
+          "ci": 0.0255,
+          "floor": 0.005
+        },
+        "scores": {
+          "Step 0 (Reference)": 0.8581,
+          "Step 1 (Data Cleaning)": 0.8578,
+          "Step 2 (Regularization)": 0.888,
+          "Step 3 (Wrappers)": 0.888
+        },
+        "gap_to_top": {
+          "Step 0 (Reference)": 0.0298,
+          "Step 1 (Data Cleaning)": 0.0302,
+          "Step 2 (Regularization)": 0.0,
+          "Step 3 (Wrappers)": 0.0
+        },
+        "inside_band": [
+          "Step 2 (Regularization)",
+          "Step 3 (Wrappers)"
+        ],
+        "chosen": "Step 2 (Regularization)",
+        "n_selected": 29
+      }
+    ]
+  }
+}

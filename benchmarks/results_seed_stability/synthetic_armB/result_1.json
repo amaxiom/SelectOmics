@@ -1,0 +1,38 @@
+{
+  "seed": 1,
+  "n_selected": 10,
+  "panel": [
+    "feat_0000",
+    "feat_0020",
+    "feat_0040",
+    "feat_0060",
+    "feat_0080",
+    "feat_0100",
+    "feat_0120",
+    "feat_0140",
+    "feat_0160",
+    "feat_0180"
+  ],
+  "recommended_step": null,
+  "recommended_step_name": null,
+  "quality": null,
+  "ranking_basis": null,
+  "ranking_score": null,
+  "cv_auc": null,
+  "selection_optimism_suspected": null,
+  "step1_votes_required": 2,
+  "n_last_step": 10,
+  "last_step_panel": [
+    "feat_0000",
+    "feat_0020",
+    "feat_0040",
+    "feat_0060",
+    "feat_0080",
+    "feat_0100",
+    "feat_0120",
+    "feat_0140",
+    "feat_0160",
+    "feat_0180"
+  ],
+  "test_auc": null
+}

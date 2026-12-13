@@ -1,0 +1,388 @@
+{
+  "tier": "synthetic",
+  "arm": "armA",
+  "meta": {
+    "target": "Label",
+    "n_features": 2000,
+    "n_samples": 100
+  },
+  "truth": [
+    "feat_0000",
+    "feat_0020",
+    "feat_0040",
+    "feat_0060",
+    "feat_0080",
+    "feat_0100",
+    "feat_0120",
+    "feat_0140",
+    "feat_0160",
+    "feat_0180"
+  ],
+  "runs": [
+    {
+      "seed": 1,
+      "n_selected": 10,
+      "panel": [
+        "feat_0000",
+        "feat_0020",
+        "feat_0040",
+        "feat_0060",
+        "feat_0080",
+        "feat_0100",
+        "feat_0120",
+        "feat_0140",
+        "feat_0160",
+        "feat_0180"
+      ],
+      "recommended_step": "Step 2 (Regularization)",
+      "recommended_step_name": "Step 2 (Regularization)",
+      "quality": "RECOMMENDED",
+      "ranking_basis": "validation on the training split",
+      "ranking_score": 0.993550078943572,
+      "cv_auc": 0.9916666666666667,
+      "selection_optimism_suspected": false,
+      "step1_votes_required": 2,
+      "n_last_step": 10,
+      "last_step_panel": [
+        "feat_0000",
+        "feat_0020",
+        "feat_0040",
+        "feat_0060",
+        "feat_0080",
+        "feat_0100",
+        "feat_0120",
+        "feat_0140",
+        "feat_0160",
+        "feat_0180"
+      ],
+      "test_auc": 1.0
+    },
+    {
+      "seed": 2,
+      "n_selected": 9,
+      "panel": [
+        "feat_0000",
+        "feat_0020",
+        "feat_0040",
+        "feat_0060",
+        "feat_0080",
+        "feat_0120",
+        "feat_0140",
+        "feat_0160",
+        "feat_0180"
+      ],
+      "recommended_step": "Step 2 (Regularization)",
+      "recommended_step_name": "Step 2 (Regularization)",
+      "quality": "RECOMMENDED",
+      "ranking_basis": "validation on the training split",
+      "ranking_score": 0.9934439395393864,
+      "cv_auc": 0.99375,
+      "selection_optimism_suspected": false,
+      "step1_votes_required": 2,
+      "n_last_step": 9,
+      "last_step_panel": [
+        "feat_0000",
+        "feat_0020",
+        "feat_0040",
+        "feat_0060",
+        "feat_0080",
+        "feat_0120",
+        "feat_0140",
+        "feat_0160",
+        "feat_0180"
+      ],
+      "test_auc": 1.0
+    },
+    {
+      "seed": 3,
+      "n_selected": 10,
+      "panel": [
+        "feat_0000",
+        "feat_0020",
+        "feat_0040",
+        "feat_0060",
+        "feat_0080",
+        "feat_0100",
+        "feat_0120",
+        "feat_0140",
+        "feat_0160",
+        "feat_0180"
+      ],
+      "recommended_step": "Step 2 (Regularization)",
+      "recommended_step_name": "Step 2 (Regularization)",
+      "quality": "RECOMMENDED",
+      "ranking_basis": "validation on the training split",
+      "ranking_score": 0.999531309853001,
+      "cv_auc": 1.0,
+      "selection_optimism_suspected": false,
+      "step1_votes_required": 2,
+      "n_last_step": 10,
+      "last_step_panel": [
+        "feat_0000",
+        "feat_0020",
+        "feat_0040",
+        "feat_0060",
+        "feat_0080",
+        "feat_0100",
+        "feat_0120",
+        "feat_0140",
+        "feat_0160",
+        "feat_0180"
+      ],
+      "test_auc": 1.0
+    },
+    {
+      "seed": 4,
+      "n_selected": 10,
+      "panel": [
+        "feat_0000",
+        "feat_0020",
+        "feat_0040",
+        "feat_0060",
+        "feat_0080",
+        "feat_0100",
+        "feat_0120",
+        "feat_0140",
+        "feat_0160",
+        "feat_0180"
+      ],
+      "recommended_step": "Step 2 (Regularization)",
+      "recommended_step_name": "Step 2 (Regularization)",
+      "quality": "RECOMMENDED",
+      "ranking_basis": "validation on the training split",
+      "ranking_score": 0.999157597806919,
+      "cv_auc": 1.0,
+      "selection_optimism_suspected": false,
+      "step1_votes_required": 2,
+      "n_last_step": 10,
+      "last_step_panel": [
+        "feat_0000",
+        "feat_0020",
+        "feat_0040",
+        "feat_0060",
+        "feat_0080",
+        "feat_0100",
+        "feat_0120",
+        "feat_0140",
+        "feat_0160",
+        "feat_0180"
+      ],
+      "test_auc": 1.0
+    },
+    {
+      "seed": 5,
+      "n_selected": 9,
+      "panel": [
+        "feat_0000",
+        "feat_0020",
+        "feat_0040",
+        "feat_0080",
+        "feat_0100",
+        "feat_0120",
+        "feat_0140",
+        "feat_0160",
+        "feat_0180"
+      ],
+      "recommended_step": "Step 2 (Regularization)",
+      "recommended_step_name": "Step 2 (Regularization)",
+      "quality": "RECOMMENDED",
+      "ranking_basis": "validation on the training split",
+      "ranking_score": 0.9994085775335775,
+      "cv_auc": 1.0,
+      "selection_optimism_suspected": false,
+      "step1_votes_required": 2,
+      "n_last_step": 9,
+      "last_step_panel": [
+        "feat_0000",
+        "feat_0020",
+        "feat_0040",
+        "feat_0080",
+        "feat_0100",
+        "feat_0120",
+        "feat_0140",
+        "feat_0160",
+        "feat_0180"
+      ],
+      "test_auc": 1.0
+    }
+  ],
+  "summary": {
+    "panel_sizes": [
+      10,
+      9,
+      10,
+      10,
+      9
+    ],
+    "mean_overlap_coefficient": 0.989,
+    "distinct_features": 10,
+    "recurrence": {
+      "5": 8,
+      "4": 2,
+      "3": 0,
+      "2": 0,
+      "1": 0
+    },
+    "recurrent_set_size": 10,
+    "panel_size_mean": 9.6,
+    "panel_size_range": [
+      9,
+      10
+    ],
+    "core_size": 8,
+    "union_size": 10,
+    "core_fraction_of_mean_panel": 0.833,
+    "mean_pairwise_jaccard": 0.92,
+    "kuncheva_across_seeds": 0.957,
+    "core": [
+      "feat_0000",
+      "feat_0020",
+      "feat_0040",
+      "feat_0080",
+      "feat_0120",
+      "feat_0140",
+      "feat_0160",
+      "feat_0180"
+    ],
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "test_auc": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "recommended_steps": [
+      "Step 2 (Regularization)",
+      "Step 2 (Regularization)",
+      "Step 2 (Regularization)",
+      "Step 2 (Regularization)",
+      "Step 2 (Regularization)"
+    ],
+    "step1_votes_required": [
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "last_step": {
+      "panel_sizes": [
+        10,
+        9,
+        10,
+        10,
+        9
+      ],
+      "mean_overlap_coefficient": 0.989,
+      "distinct_features": 10,
+      "recurrence": {
+        "5": 8,
+        "4": 2,
+        "3": 0,
+        "2": 0,
+        "1": 0
+      },
+      "recurrent_set_size": 10,
+      "panel_size_mean": 9.6,
+      "panel_size_range": [
+        9,
+        10
+      ],
+      "core_size": 8,
+      "union_size": 10,
+      "core_fraction_of_mean_panel": 0.833,
+      "mean_pairwise_jaccard": 0.92,
+      "kuncheva_across_seeds": 0.957,
+      "core": [
+        "feat_0000",
+        "feat_0020",
+        "feat_0040",
+        "feat_0080",
+        "feat_0120",
+        "feat_0140",
+        "feat_0160",
+        "feat_0180"
+      ]
+    },
+    "ground_truth": {
+      "n_true": 10,
+      "per_seed": [
+        {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        {
+          "precision": 1.0,
+          "recall": 0.9,
+          "f1": 0.947
+        },
+        {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        {
+          "precision": 1.0,
+          "recall": 0.9,
+          "f1": 0.947
+        }
+      ],
+      "mean_precision": 1.0,
+      "mean_recall": 0.96,
+      "core": {
+        "precision": 1.0,
+        "recall": 0.8,
+        "f1": 0.889
+      },
+      "last_step": {
+        "per_seed": [
+          {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          {
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.947
+          },
+          {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          {
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.947
+          }
+        ],
+        "mean_precision": 1.0,
+        "mean_recall": 0.96,
+        "core": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.889
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "seed": 3,
+  "n_selected": 10,
+  "panel": [
+    "feat_0000",
+    "feat_0020",
+    "feat_0040",
+    "feat_0060",
+    "feat_0080",
+    "feat_0100",
+    "feat_0120",
+    "feat_0140",
+    "feat_0160",
+    "feat_0180"
+  ],
+  "recommended_step": "Step 2 (Regularization)",
+  "recommended_step_name": "Step 2 (Regularization)",
+  "quality": "RECOMMENDED",
+  "ranking_basis": "validation on the training split",
+  "ranking_score": 0.999531309853001,
+  "cv_auc": 1.0,
+  "selection_optimism_suspected": false,
+  "step1_votes_required": 2,
+  "n_last_step": 10,
+  "last_step_panel": [
+    "feat_0000",
+    "feat_0020",
+    "feat_0040",
+    "feat_0060",
+    "feat_0080",
+    "feat_0100",
+    "feat_0120",
+    "feat_0140",
+    "feat_0160",
+    "feat_0180"
+  ],
+  "test_auc": 1.0
+}
