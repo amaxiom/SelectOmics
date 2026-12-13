@@ -1,0 +1,92 @@
+{
+  "validation_by_step": {
+    "Step 0 (Reference)": {
+      "n_features": 286.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8833874591503268,
+      "cv_std": 0.037273729935562515,
+      "loo_auc": 0.8881944444444444,
+      "bootstrap_auc": 0.8691052098643478,
+      "bootstrap_std": 0.022755611785753076,
+      "bootstrap_ci_lower": 0.8269844238739212,
+      "bootstrap_ci_upper": 0.904510900859002
+    },
+    "Step 1 (Data Cleaning)": {
+      "n_features": 124.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8850925925925925,
+      "cv_std": 0.03892060258531636,
+      "loo_auc": 0.8854166666666666,
+      "bootstrap_auc": 0.869771968727865,
+      "bootstrap_std": 0.023144234526240256,
+      "bootstrap_ci_lower": 0.8296247297012199,
+      "bootstrap_ci_upper": 0.9048216974185509
+    },
+    "Step 2 (Regularization)": {
+      "n_features": 111.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8851215277777776,
+      "cv_std": 0.0361334633133387,
+      "loo_auc": 0.8833333333333333,
+      "bootstrap_auc": 0.8696393023704654,
+      "bootstrap_std": 0.0218947986728128,
+      "bootstrap_ci_lower": 0.8349658954551166,
+      "bootstrap_ci_upper": 0.9041517448874761
+    },
+    "Step 3 (Wrappers)": {
+      "n_features": 14.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8894744008714599,
+      "cv_std": 0.043745979518812705,
+      "loo_auc": 0.8631944444444444,
+      "bootstrap_auc": 0.8696439727403302,
+      "bootstrap_std": 0.020872073207806423,
+      "bootstrap_ci_lower": 0.8336116598775265,
+      "bootstrap_ci_upper": 0.9106950035206098
+    }
+  },
+  "seed": 3,
+  "n_selected": 14,
+  "panel": [
+    "hsa.let.7i_miRNA",
+    "hsa.mir.1.2_miRNA",
+    "hsa.mir.10b_miRNA",
+    "hsa.mir.151a_miRNA",
+    "hsa.mir.16.2_miRNA",
+    "hsa.mir.181a.1_miRNA",
+    "hsa.mir.200a_miRNA",
+    "hsa.mir.221_miRNA",
+    "hsa.mir.2277_miRNA",
+    "hsa.mir.370.2_miRNA",
+    "hsa.mir.378c_miRNA",
+    "hsa.mir.379_miRNA",
+    "hsa.mir.4326_miRNA",
+    "hsa.mir.495_miRNA"
+  ],
+  "recommended_step": "Step 3 (Wrappers)",
+  "recommended_step_name": "Step 3 (Wrappers)",
+  "quality": "RECOMMENDED",
+  "ranking_basis": "validation on the training split",
+  "ranking_score": 0.8779468047319237,
+  "cv_auc": 0.8894744008714599,
+  "selection_optimism_suspected": false,
+  "step1_votes_required": 2,
+  "n_last_step": 14,
+  "last_step_panel": [
+    "hsa.let.7i_miRNA",
+    "hsa.mir.1.2_miRNA",
+    "hsa.mir.10b_miRNA",
+    "hsa.mir.151a_miRNA",
+    "hsa.mir.16.2_miRNA",
+    "hsa.mir.181a.1_miRNA",
+    "hsa.mir.200a_miRNA",
+    "hsa.mir.221_miRNA",
+    "hsa.mir.2277_miRNA",
+    "hsa.mir.370.2_miRNA",
+    "hsa.mir.378c_miRNA",
+    "hsa.mir.379_miRNA",
+    "hsa.mir.4326_miRNA",
+    "hsa.mir.495_miRNA"
+  ],
+  "test_auc": 0.8669519370546008
+}

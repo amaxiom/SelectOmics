@@ -1,0 +1,43 @@
+{
+  "validation_by_step": {},
+  "seed": 1,
+  "n_selected": 12,
+  "panel": [
+    "hsa.let.7i_miRNA",
+    "hsa.mir.1.2_miRNA",
+    "hsa.mir.10b_miRNA",
+    "hsa.mir.1245a_miRNA",
+    "hsa.mir.181a.1_miRNA",
+    "hsa.mir.200a_miRNA",
+    "hsa.mir.221_miRNA",
+    "hsa.mir.2277_miRNA",
+    "hsa.mir.24.2_miRNA",
+    "hsa.mir.378c_miRNA",
+    "hsa.mir.3940_miRNA",
+    "hsa.mir.433_miRNA"
+  ],
+  "recommended_step": null,
+  "recommended_step_name": null,
+  "quality": null,
+  "ranking_basis": null,
+  "ranking_score": null,
+  "cv_auc": null,
+  "selection_optimism_suspected": null,
+  "step1_votes_required": 2,
+  "n_last_step": 12,
+  "last_step_panel": [
+    "hsa.let.7i_miRNA",
+    "hsa.mir.1.2_miRNA",
+    "hsa.mir.10b_miRNA",
+    "hsa.mir.1245a_miRNA",
+    "hsa.mir.181a.1_miRNA",
+    "hsa.mir.200a_miRNA",
+    "hsa.mir.221_miRNA",
+    "hsa.mir.2277_miRNA",
+    "hsa.mir.24.2_miRNA",
+    "hsa.mir.378c_miRNA",
+    "hsa.mir.3940_miRNA",
+    "hsa.mir.433_miRNA"
+  ],
+  "test_auc": null
+}
