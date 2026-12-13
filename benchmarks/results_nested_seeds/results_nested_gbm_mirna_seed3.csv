@@ -1,0 +1,21 @@
+dataset,fold,step,n_features,inner_score,outer_auc,recommended,last,seconds_total
+gbm_mirna,1,Step 0 (Reference),286,0.8703077674196124,0.8365597370905837,False,False,1226.6
+gbm_mirna,1,Step 1 (Data Cleaning),183,0.870343312017068,0.8478284221756244,False,False,1226.6
+gbm_mirna,1,Step 2 (Regularization),173,0.8720365721568388,0.8290898723466873,False,False,1226.6
+gbm_mirna,1,Step 3 (Wrappers),16,0.8677202470847861,0.8350524224699262,True,True,1226.6
+gbm_mirna,2,Step 0 (Reference),286,0.8589266245251346,0.8985418699704415,False,False,1226.6
+gbm_mirna,2,Step 1 (Data Cleaning),198,0.8568862563783705,0.9039008160436733,False,False,1226.6
+gbm_mirna,2,Step 2 (Regularization),184,0.8568866883136338,0.903046563046563,False,False,1226.6
+gbm_mirna,2,Step 3 (Wrappers),34,0.8814554345018035,0.8901549587263874,True,True,1226.6
+gbm_mirna,3,Step 0 (Reference),286,0.8400217786960394,0.9420800211976683,False,False,1226.6
+gbm_mirna,3,Step 1 (Data Cleaning),150,0.8522549861741449,0.9520305599717365,False,False,1226.6
+gbm_mirna,3,Step 2 (Regularization),147,0.8487316352846414,0.9444091149973503,False,False,1226.6
+gbm_mirna,3,Step 3 (Wrappers),32,0.8710767912435671,0.9414211270093624,True,True,1226.6
+gbm_mirna,4,Step 0 (Reference),286,0.894321636845571,0.787012012012012,False,False,1226.6
+gbm_mirna,4,Step 1 (Data Cleaning),161,0.894662579192857,0.8072928811164106,False,False,1226.6
+gbm_mirna,4,Step 2 (Regularization),158,0.8952632789471189,0.8002155096272743,False,False,1226.6
+gbm_mirna,4,Step 3 (Wrappers),30,0.9026434844878514,0.8011446740858507,True,True,1226.6
+gbm_mirna,5,Step 0 (Reference),286,0.85777713877735,0.8669259906759906,False,False,1226.6
+gbm_mirna,5,Step 1 (Data Cleaning),151,0.8700508049449622,0.8750799663299664,False,False,1226.6
+gbm_mirna,5,Step 2 (Regularization),149,0.867472780887627,0.8939054001554002,False,False,1226.6
+gbm_mirna,5,Step 3 (Wrappers),28,0.8844959354549401,0.8743087930587932,True,True,1226.6
