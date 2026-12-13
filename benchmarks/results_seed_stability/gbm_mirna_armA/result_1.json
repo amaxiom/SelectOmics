@@ -1,0 +1,84 @@
+{
+  "validation_by_step": {
+    "Step 0 (Reference)": {
+      "n_features": 286.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8404856113385527,
+      "cv_std": 0.06962587384792503,
+      "loo_auc": 0.8567878787878789,
+      "bootstrap_auc": 0.8191063129416318,
+      "bootstrap_std": 0.02997975151323032,
+      "bootstrap_ci_lower": 0.7650415106830416,
+      "bootstrap_ci_upper": 0.8628970720873544
+    },
+    "Step 1 (Data Cleaning)": {
+      "n_features": 153.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8504074223706578,
+      "cv_std": 0.06386763147607012,
+      "loo_auc": 0.8624983164983164,
+      "bootstrap_auc": 0.8230307351724669,
+      "bootstrap_std": 0.029609228928907085,
+      "bootstrap_ci_lower": 0.7614619542662833,
+      "bootstrap_ci_upper": 0.8710407463748979
+    },
+    "Step 2 (Regularization)": {
+      "n_features": 113.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8577536719816131,
+      "cv_std": 0.06168781155982304,
+      "loo_auc": 0.8693872053872054,
+      "bootstrap_auc": 0.8359916535507016,
+      "bootstrap_std": 0.025171044449733348,
+      "bootstrap_ci_lower": 0.7865417989705847,
+      "bootstrap_ci_upper": 0.8768711990400837
+    },
+    "Step 3 (Wrappers)": {
+      "n_features": 10.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8357073188249659,
+      "cv_std": 0.0880788496519091,
+      "loo_auc": 0.8498013468013469,
+      "bootstrap_auc": 0.8370967255142607,
+      "bootstrap_std": 0.03248891834734103,
+      "bootstrap_ci_lower": 0.7863693755145241,
+      "bootstrap_ci_upper": 0.8874243918117215
+    }
+  },
+  "seed": 1,
+  "n_selected": 10,
+  "panel": [
+    "hsa.mir.113b_miRNA",
+    "hsa.mir.1245a_miRNA",
+    "hsa.mir.135b.2_miRNA",
+    "hsa.mir.140_miRNA",
+    "hsa.mir.146b.2_miRNA",
+    "hsa.mir.19b.2_miRNA",
+    "hsa.mir.20a_miRNA",
+    "hsa.mir.27b_miRNA",
+    "hsa.mir.30a_miRNA",
+    "hsa.mir.320a_miRNA"
+  ],
+  "recommended_step": "Step 3 (Wrappers)",
+  "recommended_step_name": "Step 3 (Wrappers)",
+  "quality": "RECOMMENDED",
+  "ranking_basis": "validation on the training split",
+  "ranking_score": 0.8395781774913849,
+  "cv_auc": 0.8357073188249659,
+  "selection_optimism_suspected": false,
+  "step1_votes_required": 2,
+  "n_last_step": 10,
+  "last_step_panel": [
+    "hsa.mir.113b_miRNA",
+    "hsa.mir.1245a_miRNA",
+    "hsa.mir.135b.2_miRNA",
+    "hsa.mir.140_miRNA",
+    "hsa.mir.146b.2_miRNA",
+    "hsa.mir.19b.2_miRNA",
+    "hsa.mir.20a_miRNA",
+    "hsa.mir.27b_miRNA",
+    "hsa.mir.30a_miRNA",
+    "hsa.mir.320a_miRNA"
+  ],
+  "test_auc": 0.8875210159786819
+}

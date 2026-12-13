@@ -1,0 +1,86 @@
+{
+  "validation_by_step": {
+    "Step 0 (Reference)": {
+      "n_features": 286.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8651695665445668,
+      "cv_std": 0.06352501816004488,
+      "loo_auc": 0.8427003367003368,
+      "bootstrap_auc": 0.8438923613504945,
+      "bootstrap_std": 0.029219897557977458,
+      "bootstrap_ci_lower": 0.7940264938957238,
+      "bootstrap_ci_upper": 0.8816093180872876
+    },
+    "Step 1 (Data Cleaning)": {
+      "n_features": 164.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8613472730972732,
+      "cv_std": 0.05853204348354973,
+      "loo_auc": 0.8463939393939395,
+      "bootstrap_auc": 0.8450456254539939,
+      "bootstrap_std": 0.029450970305401707,
+      "bootstrap_ci_lower": 0.793535875834701,
+      "bootstrap_ci_upper": 0.8949397795911569
+    },
+    "Step 2 (Regularization)": {
+      "n_features": 111.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.872052553927554,
+      "cv_std": 0.05706541592240124,
+      "loo_auc": 0.8569023569023568,
+      "bootstrap_auc": 0.8544164569850383,
+      "bootstrap_std": 0.030921007510938875,
+      "bootstrap_ci_lower": 0.8004402220616611,
+      "bootstrap_ci_upper": 0.8977533547369468
+    },
+    "Step 3 (Wrappers)": {
+      "n_features": 11.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.862767731451555,
+      "cv_std": 0.04368983771846758,
+      "loo_auc": 0.8567003367003366,
+      "bootstrap_auc": 0.8588964262401265,
+      "bootstrap_std": 0.02187761841194781,
+      "bootstrap_ci_lower": 0.8184226377088905,
+      "bootstrap_ci_upper": 0.8901499858557984
+    }
+  },
+  "seed": 4,
+  "n_selected": 11,
+  "panel": [
+    "hsa.mir.1245a_miRNA",
+    "hsa.mir.130b_miRNA",
+    "hsa.mir.135b.2_miRNA",
+    "hsa.mir.140_miRNA",
+    "hsa.mir.145_miRNA",
+    "hsa.mir.146b.2_miRNA",
+    "hsa.mir.151a_miRNA",
+    "hsa.mir.20a_miRNA",
+    "hsa.mir.27b_miRNA",
+    "hsa.mir.30a_miRNA",
+    "hsa.mir.320a_miRNA"
+  ],
+  "recommended_step": "Step 3 (Wrappers)",
+  "recommended_step_name": "Step 3 (Wrappers)",
+  "quality": "RECOMMENDED",
+  "ranking_basis": "validation on the training split",
+  "ranking_score": 0.8602830564608933,
+  "cv_auc": 0.862767731451555,
+  "selection_optimism_suspected": false,
+  "step1_votes_required": 2,
+  "n_last_step": 11,
+  "last_step_panel": [
+    "hsa.mir.1245a_miRNA",
+    "hsa.mir.130b_miRNA",
+    "hsa.mir.135b.2_miRNA",
+    "hsa.mir.140_miRNA",
+    "hsa.mir.145_miRNA",
+    "hsa.mir.146b.2_miRNA",
+    "hsa.mir.151a_miRNA",
+    "hsa.mir.20a_miRNA",
+    "hsa.mir.27b_miRNA",
+    "hsa.mir.30a_miRNA",
+    "hsa.mir.320a_miRNA"
+  ],
+  "test_auc": 0.8506854190154783
+}

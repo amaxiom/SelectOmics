@@ -1,0 +1,78 @@
+{
+  "validation_by_step": {
+    "Step 0 (Reference)": {
+      "n_features": 286.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8595655121022768,
+      "cv_std": 0.07855394832076211,
+      "loo_auc": 0.8724814814814814,
+      "bootstrap_auc": 0.8409394788416491,
+      "bootstrap_std": 0.03428797674264965,
+      "bootstrap_ci_lower": 0.7732055520818456,
+      "bootstrap_ci_upper": 0.8949179199329735
+    },
+    "Step 1 (Data Cleaning)": {
+      "n_features": 198.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8592078245828245,
+      "cv_std": 0.08114072005134916,
+      "loo_auc": 0.8710202020202019,
+      "bootstrap_auc": 0.8416449551816697,
+      "bootstrap_std": 0.033198247499798286,
+      "bootstrap_ci_lower": 0.7824704239601866,
+      "bootstrap_ci_upper": 0.8978510995933773
+    },
+    "Step 2 (Regularization)": {
+      "n_features": 99.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8813971007206302,
+      "cv_std": 0.07361758278149712,
+      "loo_auc": 0.8932659932659932,
+      "bootstrap_auc": 0.8599472110777318,
+      "bootstrap_std": 0.03373563028577315,
+      "bootstrap_ci_lower": 0.807693948784448,
+      "bootstrap_ci_upper": 0.9188696487646478
+    },
+    "Step 3 (Wrappers)": {
+      "n_features": 7.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8331507727022434,
+      "cv_std": 0.04069606886482167,
+      "loo_auc": 0.8673602693602693,
+      "bootstrap_auc": 0.8326611661752541,
+      "bootstrap_std": 0.022456302926444932,
+      "bootstrap_ci_lower": 0.7785043966750699,
+      "bootstrap_ci_upper": 0.871978969038238
+    }
+  },
+  "seed": 5,
+  "n_selected": 7,
+  "panel": [
+    "hsa.mir.135b.2_miRNA",
+    "hsa.mir.140_miRNA",
+    "hsa.mir.146b.2_miRNA",
+    "hsa.mir.19b.2_miRNA",
+    "hsa.mir.20a_miRNA",
+    "hsa.mir.27b_miRNA",
+    "hsa.mir.766_miRNA"
+  ],
+  "recommended_step": "Step 3 (Wrappers)",
+  "recommended_step_name": "Step 3 (Wrappers)",
+  "quality": "RECOMMENDED",
+  "ranking_basis": "validation on the training split",
+  "ranking_score": 0.8415807452350026,
+  "cv_auc": 0.8331507727022434,
+  "selection_optimism_suspected": false,
+  "step1_votes_required": 2,
+  "n_last_step": 7,
+  "last_step_panel": [
+    "hsa.mir.135b.2_miRNA",
+    "hsa.mir.140_miRNA",
+    "hsa.mir.146b.2_miRNA",
+    "hsa.mir.19b.2_miRNA",
+    "hsa.mir.20a_miRNA",
+    "hsa.mir.27b_miRNA",
+    "hsa.mir.766_miRNA"
+  ],
+  "test_auc": 0.8336399199579978
+}

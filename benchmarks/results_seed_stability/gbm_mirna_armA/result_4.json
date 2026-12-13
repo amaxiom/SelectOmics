@@ -1,0 +1,86 @@
+{
+  "validation_by_step": {
+    "Step 0 (Reference)": {
+      "n_features": 286.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8591231176231177,
+      "cv_std": 0.07143305756610893,
+      "loo_auc": 0.8320370370370369,
+      "bootstrap_auc": 0.8327443379348599,
+      "bootstrap_std": 0.029189880716303518,
+      "bootstrap_ci_lower": 0.7780664705434437,
+      "bootstrap_ci_upper": 0.8717241020280987
+    },
+    "Step 1 (Data Cleaning)": {
+      "n_features": 164.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8585649045943164,
+      "cv_std": 0.05984261281704212,
+      "loo_auc": 0.8335319865319865,
+      "bootstrap_auc": 0.8330514744748885,
+      "bootstrap_std": 0.031317458003082166,
+      "bootstrap_ci_lower": 0.7762061254981115,
+      "bootstrap_ci_upper": 0.8836184930845179
+    },
+    "Step 2 (Regularization)": {
+      "n_features": 111.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8668591269841268,
+      "cv_std": 0.06035487056278372,
+      "loo_auc": 0.8418518518518519,
+      "bootstrap_auc": 0.844426449523836,
+      "bootstrap_std": 0.03053110767243402,
+      "bootstrap_ci_lower": 0.7810037263484779,
+      "bootstrap_ci_upper": 0.8891685806465219
+    },
+    "Step 3 (Wrappers)": {
+      "n_features": 11.0,
+      "cv_folds": 10.0,
+      "cv_auc": 0.8506740585122939,
+      "cv_std": 0.04920850084024725,
+      "loo_auc": 0.8427643097643097,
+      "bootstrap_auc": 0.8521985632764202,
+      "bootstrap_std": 0.022450842892010225,
+      "bootstrap_ci_lower": 0.8140196944663459,
+      "bootstrap_ci_upper": 0.8926562327963644
+    }
+  },
+  "seed": 4,
+  "n_selected": 11,
+  "panel": [
+    "hsa.mir.1245a_miRNA",
+    "hsa.mir.130b_miRNA",
+    "hsa.mir.135b.2_miRNA",
+    "hsa.mir.140_miRNA",
+    "hsa.mir.145_miRNA",
+    "hsa.mir.146b.2_miRNA",
+    "hsa.mir.151a_miRNA",
+    "hsa.mir.20a_miRNA",
+    "hsa.mir.27b_miRNA",
+    "hsa.mir.30a_miRNA",
+    "hsa.mir.320a_miRNA"
+  ],
+  "recommended_step": "Step 3 (Wrappers)",
+  "recommended_step_name": "Step 3 (Wrappers)",
+  "quality": "RECOMMENDED",
+  "ranking_basis": "validation on the training split",
+  "ranking_score": 0.8490777475163295,
+  "cv_auc": 0.8506740585122939,
+  "selection_optimism_suspected": false,
+  "step1_votes_required": 2,
+  "n_last_step": 11,
+  "last_step_panel": [
+    "hsa.mir.1245a_miRNA",
+    "hsa.mir.130b_miRNA",
+    "hsa.mir.135b.2_miRNA",
+    "hsa.mir.140_miRNA",
+    "hsa.mir.145_miRNA",
+    "hsa.mir.146b.2_miRNA",
+    "hsa.mir.151a_miRNA",
+    "hsa.mir.20a_miRNA",
+    "hsa.mir.27b_miRNA",
+    "hsa.mir.30a_miRNA",
+    "hsa.mir.320a_miRNA"
+  ],
+  "test_auc": 0.8443665392498267
+}
