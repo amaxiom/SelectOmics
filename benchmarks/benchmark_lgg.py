@@ -137,7 +137,12 @@ def load_merged(path: str | Path = None) -> pd.DataFrame:
                 f"{path} not found, and examples/mlomics_data.py is not "
                 f"importable to build it ({exc})."
             ) from exc
-        path = merged_csv("LGG", dest=path)
+        # named_only=False keeps the published feature space. Section 5 of
+        # BENCHMARKS.md was measured before mlomics_data began dropping
+        # features whose gene identity cannot be confirmed, so the reproduce
+        # command in section 11 has to see what that run saw. A fresh study
+        # should use the default instead, and say so.
+        path = merged_csv("LGG", dest=path, named_only=False)
     return pd.read_csv(path)
 
 

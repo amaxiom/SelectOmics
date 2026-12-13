@@ -53,7 +53,7 @@ import time
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 import pandas as pd
@@ -1377,9 +1377,12 @@ class SelectOmicsMultiStepSelector:
     # is deliberately kept in the ablation despite the Step-3 caveat below.
     #
     # Step-3 caveat.  Step 3 needs MIN_FEATURES_FOR_RFECV features to run.
-    # That gate was 30 when the counts below were measured, which is why
-    # Step 3 skipped almost everywhere; it is 10 from 0.7.0, derived from
-    # the point at which the step starts beating a pass-through.
+    # That gate is 30, which is why Step 3 skipped almost everywhere in the
+    # counts below. An earlier revision of this comment said the gate became
+    # 10 in 0.7.0: it was lowered to 10, measured, and reverted, because on
+    # three runs Step 2 delivered 10 features at F1 1.000 and Step 3 cut them
+    # to one or two, dropping F1 to 0.182. Read the value from
+    # SelectOmics.selection.step3_wrapper rather than from here.
     # Measured survivors after Steps 1+2, seed 0:
     #     omics_tiny_n       p=500     10   Step 3 skipped
     #     adversarial_easy   p=200     15   Step 3 skipped
@@ -1404,8 +1407,23 @@ class SelectOmicsMultiStepSelector:
     ALL_STEP_NAMES:     List[str] = CUMULATIVE_NAMES + ISOLATED_NAMES
     name = "SelectOmics_MultiStep"   # registry key; not used as a record label
 
-    def __init__(self, fast_mode: bool = True) -> None:
+    def __init__(self, fast_mode: bool = True,
+                 algorithm: str = "XGB",
+                 ablation_everywhere: Optional[Sequence[str]] = None) -> None:
         self.fast_mode   = fast_mode
+        # Named isolated arms run on EVERY scenario instead of on
+        # ABLATION_SCENARIOS. Default None keeps the published behaviour, where
+        # the isolated arms cover two scenarios only. Widening matters because
+        # a two-scenario mean is not comparable with the full pipeline's mean
+        # over all of them, and those two are among the hardest in the set.
+        self.ablation_everywhere = (
+            tuple(ablation_everywhere) if ablation_everywhere else ())
+        # Every published figure from this harness came from XGBoost, the
+        # package default, so a finding that is really a property of
+        # gradient-boosted trees was indistinguishable from a property of the
+        # method. Threading the algorithm through lets the same scenarios and
+        # the same comparators be re-run under the other three.
+        self.algorithm   = str(algorithm).upper()
         self._opt_params = _load_optimized_params()
 
     # -- Config builder --------------------------------------------------------
@@ -1440,7 +1458,7 @@ class SelectOmicsMultiStepSelector:
         return SelectOmicsConfig(
             data_path                        = data_path,
             target_column                    = "target",
-            algorithm                        = "XGB",
+            algorithm                        = self.algorithm,
             n_consensus_models               = n_models,
             random_seed                      = int(seed),
             output_dir                       = out_dir,
@@ -1592,11 +1610,17 @@ class SyntheticBenchmark:
                  output_dir: str = "results",
                  fast_mode: bool = True,
                  skip_selectomics: bool = False,
-                 n_seeds: Optional[int] = None) -> None:
+                 n_seeds: Optional[int] = None,
+                 algorithm: str = "XGB",
+                 skip_comparators: bool = False,
+                 ablation_everywhere: Optional[Sequence[str]] = None) -> None:
         self.output_dir       = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.fast_mode        = fast_mode
         self.skip_selectomics = skip_selectomics
+        self.skip_comparators = skip_comparators
+        self.ablation_everywhere = ablation_everywhere
+        self.algorithm        = str(algorithm).upper()
         self.n_seeds          = n_seeds if n_seeds is not None else (3 if fast_mode else 5)
         self._methods         = self._build_methods()
         self._records: List[Dict] = []
@@ -1604,7 +1628,10 @@ class SyntheticBenchmark:
     # -- Method registry -------------------------------------------------------
 
     def _build_methods(self) -> List:
-        methods: List = [
+        # The comparators never read config.algorithm, so an algorithm sweep
+        # re-measures identical rows. Skipping them is safe ONLY when a run
+        # with the same scenarios and seeds already holds them.
+        methods: List = [] if self.skip_comparators else [
             VarianceCorrelationBaseline(),
             LASSOSelector(),
             ElasticNetSelector(),
@@ -1612,14 +1639,16 @@ class SyntheticBenchmark:
             RandomForestSelector(),
             PermutationImportanceSelector(),
         ]
-        if _SHAP_AVAILABLE:
+        if _SHAP_AVAILABLE and not self.skip_comparators:
             methods.append(SHAPSelector())
-        if _BORUTA_AVAILABLE:
+        if _BORUTA_AVAILABLE and not self.skip_comparators:
             methods.append(BorutaSelector())
         if not self.skip_selectomics and _SO_AVAILABLE:
             # Multi-step: runs pipeline once per seed, exposes SO_Step1 through
             # SelectOmics (full) -- each step compared to its standalone equivalent.
-            methods.append(SelectOmicsMultiStepSelector(fast_mode=self.fast_mode))
+            methods.append(SelectOmicsMultiStepSelector(
+                fast_mode=self.fast_mode, algorithm=self.algorithm,
+                ablation_everywhere=self.ablation_everywhere))
         return methods
 
     @property
@@ -1732,9 +1761,14 @@ class SyntheticBenchmark:
         separate pipeline run with its own ``time_seconds``.  KI is back-filled
         per label after all seeds for that scenario complete.
         """
-        is_ablation = sc.name in mss.ABLATION_SCENARIOS
-        configs     = list(mss.CUMULATIVE_CONFIGS) + (
-                      list(mss.ISOLATED_CONFIGS) if is_ablation else [])
+        if mss.ablation_everywhere:
+            isolated = [c for c in mss.ISOLATED_CONFIGS
+                        if c[0] in mss.ablation_everywhere]
+        elif sc.name in mss.ABLATION_SCENARIOS:
+            isolated = list(mss.ISOLATED_CONFIGS)
+        else:
+            isolated = []
+        configs = list(mss.CUMULATIVE_CONFIGS) + isolated
         labels      = [c[0] for c in configs]
 
         step_seed_sets: Dict[str, List[Set[int]]] = {lb: [] for lb in labels}
@@ -1997,6 +2031,9 @@ def _scenario_task(
     n_seeds:       Optional[int],
     n_jobs:        int,
     use_gpu:       bool,
+    algorithm:     str = "XGB",
+    skip_comparators: bool = False,
+    ablation_everywhere: Optional[Sequence[str]] = None,
 ) -> List[Dict]:
     """
     Run every method on one scenario and return its records.
@@ -2021,6 +2058,9 @@ def _scenario_task(
         fast_mode=fast_mode,
         skip_selectomics=skip_selectomics,
         n_seeds=n_seeds,
+        algorithm=algorithm,
+        skip_comparators=skip_comparators,
+        ablation_everywhere=ablation_everywhere,
     )
     bench.run(scenarios=[scenario])
 
@@ -2044,6 +2084,9 @@ def run_parallel(
     n_jobs:           Optional[int] = None,
     use_gpu:          bool = False,
     verbose:          bool = True,
+    algorithm:        str  = "XGB",
+    skip_comparators: bool = False,
+    ablation_everywhere: Optional[Sequence[str]] = None,
 ) -> pd.DataFrame:
     """
     Run the synthetic benchmark with one worker process per scenario.
@@ -2063,6 +2106,11 @@ def run_parallel(
         Threads per estimator. ``None`` divides cores among workers.
     use_gpu : bool
         Opt-in CUDA for XGBoost. **Changes results**; see ``set_compute``.
+    algorithm : str
+        Which estimator SelectOmics uses: XGB (the package default and the
+        setting every published figure was measured at), RF, LR or SVM. The
+        comparators are unaffected, since LASSO, ElasticNet, RFECV and the
+        rest define their own estimators; only the SelectOmics arms move.
 
     Returns
     -------
@@ -2080,13 +2128,15 @@ def run_parallel(
         resolved_workers, resolved_jobs = plan_parallelism(len(scenarios), n_jobs)
 
     if verbose:
-        print(f"Synthetic benchmark: {len(scenarios)} scenarios")
+        print(f"Synthetic benchmark: {len(scenarios)} scenarios "
+              f"[SelectOmics algorithm: {algorithm}]")
         print(describe_plan(resolved_workers, resolved_jobs, label="  "))
         print()
 
     tasks = [
         (sc.name, str(out / f"_scenario_{sc.name}"), fast_mode,
-         skip_selectomics, n_seeds, resolved_jobs, use_gpu)
+         skip_selectomics, n_seeds, resolved_jobs, use_gpu, algorithm,
+         skip_comparators, tuple(ablation_everywhere or ()))
         for sc in scenarios
     ]
 
@@ -2156,6 +2206,23 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--use-gpu", action="store_true",
                         help="Route XGBoost through CUDA. CHANGES RESULTS "
                              "slightly; do not mix with CPU-generated numbers.")
+    parser.add_argument("--algorithm", default="XGB",
+                        choices=["XGB", "RF", "LR", "SVM"],
+                        help="Estimator SelectOmics uses. Comparators are "
+                             "unaffected. Default XGB, which is what every "
+                             "published figure was measured at.")
+    parser.add_argument("--skip-comparators", action="store_true",
+                        help="Run only the SelectOmics arms. The comparators "
+                             "never read --algorithm, so their rows are "
+                             "identical to a run that already has them; this "
+                             "is for topping up an existing result set, not "
+                             "for producing a standalone one.")
+    parser.add_argument("--ablation-everywhere", nargs="+", default=None,
+                        metavar="ARM",
+                        choices=["SO_S1_only", "SO_S2_only", "SO_S3_only"],
+                        help="Run these isolated ablation arms on every "
+                             "scenario instead of the two in "
+                             "ABLATION_SCENARIOS.")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
 
@@ -2177,11 +2244,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         output_dir=args.output,
         fast_mode=args.fast_mode,
         skip_selectomics=args.skip_selectomics,
+        skip_comparators=args.skip_comparators,
+        ablation_everywhere=args.ablation_everywhere,
         n_seeds=args.seeds,
         workers=args.workers,
         n_jobs=args.n_jobs,
         use_gpu=args.use_gpu,
         verbose=not args.quiet,
+        algorithm=args.algorithm,
     )
     elapsed = time.perf_counter() - t0
 

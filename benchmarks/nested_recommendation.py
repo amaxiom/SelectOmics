@@ -23,7 +23,17 @@ and the last one. Synthetic datasets add ground-truth F1 for every panel.
 
 Usage:
     python nested_recommendation.py --dataset gbm_mirna
+    python nested_recommendation.py --dataset gbm_mirna --seed 1
     python nested_recommendation.py --report
+
+With ``--seed`` the whole nested run is repeated at a different
+``random_seed``, which is what measures whether the nested estimate is
+steadier across seeds than the single held-out number is. Those runs are
+written to ``results_nested_seeds/`` rather than beside the published
+files, because ``report()`` globs ``results_nested_*.csv`` and groups by
+(dataset, fold): five seeds in the same directory would pool five
+different fold 1 panels under one label and silently corrupt the
+published report.
 """
 from __future__ import annotations
 
@@ -126,8 +136,11 @@ def _capture_inner_panels(store):
     SelectOmicsPipeline._run_selection_steps = spy
 
 
-def run(name: str, out: Path, n_jobs: int) -> int:
+def run(name: str, out: Path, n_jobs: int, seed: int | None = None) -> int:
     spec = DATASETS[name]
+    # None leaves random_seed at the config default, which is what the
+    # published files were measured at. Only an explicit --seed moves it.
+    seed_kw = {} if seed is None else {"random_seed": seed}
     tmp = Path(tempfile.mkdtemp())
     path, target, true_idx = _materialise(spec, tmp)
 
@@ -143,6 +156,7 @@ def run(name: str, out: Path, n_jobs: int) -> int:
         enable_step3=True, step2_role=spec["role"], allow_union_rung=False,
         enable_step_evaluations=True, enable_final_test_evaluation=False,
         enable_nested_cv=True, outer_cv_splits=OUTER_FOLDS, n_jobs=n_jobs,
+        **seed_kw,
     )
     t0 = time.perf_counter()
     nested = SelectOmicsPipeline(cfg).run_nested_cv()
@@ -260,13 +274,22 @@ def main() -> int:
     ap.add_argument("--dataset", choices=sorted(DATASETS))
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--n-jobs", type=int, default=3)
+    ap.add_argument("--seed", type=int, default=None,
+                    help="repeat the nested run at this random_seed, "
+                         "writing to results_nested_seeds/ so the "
+                         "published files and --report are untouched")
     args = ap.parse_args()
     if args.report:
         return report()
     if not args.dataset:
         ap.error("--dataset or --report is required")
-    out = _HERE / f"results_nested_{args.dataset}.csv"
-    return run(args.dataset, out, args.n_jobs)
+    if args.seed is None:
+        out = _HERE / f"results_nested_{args.dataset}.csv"
+    else:
+        d = _HERE / "results_nested_seeds"
+        d.mkdir(exist_ok=True)
+        out = d / f"results_nested_{args.dataset}_seed{args.seed}.csv"
+    return run(args.dataset, out, args.n_jobs, args.seed)
 
 
 if __name__ == "__main__":
