@@ -1,0 +1,544 @@
+%==============================================================================
+\chapter{Output Files}
+\label{chap:outputs}
+%==============================================================================
+
+All outputs are written to \code{output\_dir}. Tabular files use
+\code{output\_format} and figures use \code{plot\_format}; the extensions below
+show the CSV/PNG defaults.
+
+\section{Final results}
+
+\begin{longtable}{@{}L{6.0cm}L{7.0cm}@{}}
+\toprule
+\textbf{File} & \textbf{Contents} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{File} & \textbf{Contents} \\
+\midrule
+\endhead
+\code{config.json} & The serialised pipeline configuration. \\
+\code{recommended\_features.csv} & \textbf{The panel to use.} What the pipeline evaluation recommends. \\
+\code{selected\_features.csv} & The last step's feature list, which is the same list unless an earlier step was recommended. \\
+\code{pipeline\_summary.csv} & Feature count, features removed, cross-validation AUC, and cumulative reduction at each step. \\
+\code{feature\_provenance.csv} & Per-feature survival across the steps: a boolean per step, the number of steps survived, and the step at which each feature was first dropped. \\
+\code{feature\_set\_validation.csv} & The multi-protocol validation comparison with adequacy flags. \\
+\code{final\_<ALGO>\_comprehensive\_metrics.json} & Full held-out test metrics for the recommended panel (Chapter~\ref{chap:metrics}). \code{<ALGO>} is the algorithm actually used, so a NaN-triggered switch to XGB is visible in the filename. \\
+\code{.selectomics\_checkpoint.pkl} & Full pipeline state for resume (written after each step). \\
+\bottomrule
+\end{longtable}
+
+\begin{warnbox}[Two feature lists, and they can differ]
+\code{recommended\_features} is the deliverable. \code{selected\_features} is
+whichever step ran last. They are usually identical, and when they are not it is
+because a later step pruned past the point where it helped, which is exactly the
+case where reading the wrong file costs you the result.
+\end{warnbox}
+
+\section{Final figures}
+
+\begin{longtable}{@{}L{6.0cm}L{7.0cm}@{}}
+\toprule
+\textbf{File} & \textbf{Contents} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{File} & \textbf{Contents} \\
+\midrule
+\endhead
+\code{pipeline\_summary.png} & Feature count versus AUC across steps. \\
+\code{learning\_curve\_roc.png} & Learning curve and training-versus-test ROC. \\
+\code{roc\_confusion.png} & Per-class ROC and the test confusion matrix. \\
+\code{validation\_comparison.png} & The four-panel validation comparison. \\
+\bottomrule
+\end{longtable}
+
+\section{Per-step intermediate files}
+
+For each enabled step \(N\), when \code{save\_intermediate\_results} is on, the
+pipeline writes the reduced feature matrix, the dropped-feature lists, a
+plain-text \code{stepN\_summary.txt}, and (when visualisation is on) the
+consensus-versus-reference box plot and ROC figures. Step 0 writes
+\code{step0\_reference\_boxplots}, \code{step0\_reference\_roc} and
+\code{step0\_summary.txt}. The step-specific tables are listed alongside each
+step in Chapter~\ref{chap:steps}, for example
+\code{step1\_dropped\_by\_correlation} and
+\code{step3\_selection\_diagnostics}.
+
+%==============================================================================
+\chapter{Advanced Usage}
+%==============================================================================
+
+\section{Stepwise and chained execution}
+
+Every stage is also a public method returning \code{self}, so the pipeline can
+be driven step by step or as a fluent chain. This is useful for inspecting
+intermediate state, for stopping early, or for running a single step on its own.
+
+\begin{lstlisting}[style=sopython]
+pipeline = selectomics.SelectOmicsPipeline(config)
+(pipeline
+    .load_data()
+    .run_step0_reference()
+    .run_step1_cleaning()
+    .run_step2_regularization()
+    .run_step3_wrapper()
+    .validate_features())
+
+# Inspect intermediate feature sets
+after_step2 = pipeline.get_selected_features("step2")
+provenance  = pipeline.get_feature_provenance()
+\end{lstlisting}
+
+\code{load\_data()} must be called before Step 0, and \code{run\_step0\_reference()}
+before Steps 1 to 3; calling out of order raises \code{RuntimeError}. The full
+pipeline is the default and the intended use. Running steps separately is
+supported for inspection and for method development, not as a shortcut past the
+evaluation: a panel taken from a single step has not been compared against any
+alternative.
+
+\begin{center}
+\begin{tabular}{@{}lL{8.6cm}@{}}
+\toprule
+\textbf{Method} & \textbf{Returns} \\
+\midrule
+\code{run(validate=True, resume=False)} & The results dict, after the whole pipeline. \\
+\code{get\_recommended\_features()} & The panel the evaluation recommends. \\
+\code{get\_selected\_features(step=None)} & A named step's panel, or the latest. \\
+\code{get\_feature\_provenance()} & Per-feature survival across completed steps. \\
+\code{rank\_steps\_on\_holdout()} & Per-step AUC on folds held out of the training split. \\
+\code{run\_nested\_cv()} & Fold-level generalisation of the whole procedure. \\
+\code{save\_results(output\_dir=None)} & \code{None}; writes the files above. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The constructor also accepts an \code{on\_step\_complete} callback, invoked at
+the end of each completed step with \code{(step\_key, result\_dict)}. Exceptions
+raised inside the callback are caught and logged, so a faulty callback never
+aborts a long run.
+
+\section{Checkpointing and resume}
+
+When \code{save\_intermediate\_results} is enabled, the full pipeline state is
+pickled to \code{.selectomics\_checkpoint.pkl} after each step. A subsequent run
+with \code{resume=True} (or \code{--resume} on the CLI) loads the checkpoint and
+re-executes only the steps after the last completed one. The checkpoint records
+a fingerprint of the source data, the package version, and the algorithm, so a
+resume against changed data, an incompatible version, or a different learner is
+refused rather than silently mixing results from two different runs. Each
+refusal says which stamp failed and starts the run fresh.
+
+\begin{lstlisting}[style=sopython]
+pipeline = selectomics.SelectOmicsPipeline(config)
+results  = pipeline.run(resume=True)
+\end{lstlisting}
+
+\section{Nested cross-validation}
+
+\code{enable\_nested\_cv=True} adds a nested cross-validation pass at the end of
+\code{run()}, also callable directly as \code{run\_nested\_cv()}. Each outer
+fold reruns \emph{the configured procedure} on its training portion, selection
+steps, validation and the recommendation alike, then scores every step's panel
+on the held-out fold. This is what makes it an estimate of how the whole
+procedure generalises, step choice included, rather than of one fixed panel.
+
+\begin{lstlisting}[style=sopython]
+config["enable_nested_cv"] = True
+config["outer_cv_splits"]  = 5
+results = selectomics.SelectOmicsPipeline(config).run()
+nested  = results["nested_cv"]
+
+print(nested["mean_auc"], nested["std_auc"])   # the recommended panel
+print(nested["mean_regret"])                   # best-with-hindsight minus chosen
+print(nested["feature_stability"])             # how often each feature recurs
+\end{lstlisting}
+
+Alongside \code{fold\_aucs}, \code{fold\_features} and
+\code{fold\_recommended\_steps}, it reports \code{step\_summary},
+\code{last\_step\_mean\_auc}, \code{best\_step\_mean\_auc} and
+\code{mean\_regret}, the last being how much held-out AUC the recommendation
+gave up against the best step chosen with hindsight. A fold whose score could
+not be computed is reported as NaN rather than scored zero.
+
+\begin{notebox}[What it cost and what it showed]
+Runtime is roughly \code{outer\_cv\_splits} full runs, so it is an occasional
+check rather than a default. Measured on seven datasets and 35 folds, the
+recommendation held up: panels 14 to 540 times smaller than the full feature set
+at a held-out AUC within 0.011 of it, and the best ground-truth F1 on every fold
+where the truth was known. On a null control it exposed a selection optimism of
+\(+0.40\) AUC, which is what motivated the guard in
+Chapter~\ref{chap:validation}.
+\end{notebox}
+
+\section{Ranking the steps on held-out folds}
+
+\code{rank\_steps\_on\_holdout()} scores every step's panel on
+\code{holdout\_ranking\_splits} folds carved from the training split, so no
+panel is scored on the rows that selected it, and the test split is untouched.
+The fold count is lowered to the smallest class size when that is smaller, with
+a warning. It returns a DataFrame indexed by step with \code{holdout\_auc},
+\code{holdout\_std}, \code{holdout\_folds} and \code{holdout\_n\_features}.
+
+Set \code{enable\_holdout\_ranking=True} to have the recommendation use it.
+Chapter~\ref{chap:validation} explains why that is off by default.
+
+\section{Probability calibration}
+
+If downstream use depends on calibrated probabilities rather than only the
+ranking of predictions, set \code{calibrate\_probabilities=True}. The final model
+is then wrapped in an isotonic \code{CalibratedClassifierCV} with an adaptive
+number of inner folds.
+
+\section{Programmatic logging}
+
+By default the package attaches a null log handler so importing it produces no
+console output. Call \code{SelectOmics.enable\_logging()} once to route
+human-readable messages to the console, optionally at a chosen level or through
+your own handler. \code{verbose=True} in the config makes the pipeline emit more
+of them; it does not by itself make any of them visible.
+
+\begin{lstlisting}[style=sopython]
+import logging
+import SelectOmics
+
+SelectOmics.enable_logging("INFO")        # or logging.DEBUG, "WARNING", etc.
+SelectOmics.enable_logging(handler=logging.FileHandler("selectomics.log"))
+\end{lstlisting}
+
+%==============================================================================
+\chapter{Reproducibility}
+\label{chap:repro}
+%==============================================================================
+
+\so{} is designed for exact reproducibility. Every stochastic operation derives
+from the single \code{random\_seed}: the train/test split, the tuning search,
+each consensus model, each bootstrap resample, and each stability subsample. The
+per-stage seed spacings (Chapter~\ref{chap:concepts}) guarantee that no two
+models across the pipeline accidentally share a seed, and no global NumPy random
+state is modified, so running \so{} does not perturb other stochastic code in
+the same session. Threshold searches use deterministic binary search with a
+fixed evaluation order, and the reference-model cache is keyed by a stable
+SHA-256 hash of the sorted feature names and algorithm, so caching never depends
+on Python's randomised hashing.
+
+Two settings sit outside that guarantee, in opposite ways. \code{n\_jobs}
+changes nothing: a run on every core selects exactly what a serial run selects,
+because XGBoost is pinned to \code{tree\_method='exact'}. \code{use\_gpu} does
+change results slightly, because the CUDA implementation finds splits
+differently; leave it off for runs you intend to compare against CPU-generated
+numbers.
+
+Given the same data, the same configuration and the same value of
+\code{use\_gpu}, results are identical across runs and machines.
+
+\section{Reproducible is not the same as stable}
+
+That guarantee is about re-running, and it is worth separating from a question
+it does not answer: what happens when the \emph{seed itself} changes. Re-running
+reproduces a panel exactly. Changing \code{random\_seed} on the same data does
+not, and on real cohorts it does not come close.
+
+Measured by holding one dataset fixed and varying only \code{random\_seed} over
+five seeds, the features appearing in at least four of the five panels were:
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Cohort and layer} & \textbf{Recurring} & \textbf{Union} \\
+\midrule
+BRCA microRNA & 12 & 29 \\
+GBM microRNA  & 5  & 14 \\
+OV microRNA   & 3  & 24 \\
+BRCA mRNA     & 8  & 70 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+On BRCA mRNA, 49 of the 70 were selected by exactly one seed. This is a
+property of the regime more than of this package: measured the same way, LASSO
+and elastic net recur at 23\% to 58\% against \so{}'s 11\% to 41\%, and no
+method measured anywhere exceeds 58\%. It is still a real limit on how a single
+run's panel should be read.
+
+Four things follow, in the order they are worth doing.
+
+\begin{itemize}
+  \item \textbf{Report the seed.} On these cohorts it is part of the result,
+  not an implementation detail.
+  \item \textbf{Set \code{select\_on\_all\_data=True}.} The rows a split
+  excludes are the largest measured source of this churn, and putting them back
+  takes the recurring share from 35.7\% to 62.5\% on GBM microRNA and 12.5\% to
+  52.9\% on OV. Chapter~\ref{chap:params} carries the requirements and the cost.
+  Four other settings were measured against the same instability and none of
+  them moved it, the model count included.
+  \item \textbf{Prefer the recurrent set to a single run's panel} when several
+  seeds are affordable. On BRCA mRNA that set is 62\% PAM50 genes against 10\%
+  among the features that did not recur, so intersecting across seeds buys
+  relevance as well as reproducibility. It costs recall.
+  \item \textbf{If the chosen step moves between seeds, set
+  \code{enable\_holdout\_ranking=True}.} It ranks the steps on folds held out
+  of selection and delivered one step on all five seeds on every cohort tested.
+  The price is a much longer panel.
+\end{itemize}
+
+\begin{notebox}[Do not read a small AUC difference on a single seed]
+The seed alone moves held-out AUC by 0.044 on GBM, 0.039 on BRCA and 0.091 on
+OV. Most published gaps between methods on these layers are smaller than that,
+so a ranking decided on one seed by a margin of a few thousandths is not
+measuring the method. \code{benchmarks/BENCHMARKS.md} section 10 is the full
+account.
+\end{notebox}
+
+%==============================================================================
+\chapter{Worked Examples}
+\label{chap:examples}
+%==============================================================================
+
+\code{examples/} carries twelve notebooks on two TCGA cohorts, glioblastoma
+(GBM, 244 samples, 5 subtypes) and ovarian carcinoma (OV, 284 samples, 4
+subtypes), with four omic layers each plus the merged matrix, indexed in
+\code{examples/README.md}. Every notebook enables all evaluations and delivers
+the recommended panel. Each was executed end to end before shipping and then
+cleared, so the cells you read are the cells that ran.
+
+The data is not committed. \code{examples/mlomics\_data.py} downloads it from a
+pinned, checksummed MLOmics revision (CC-BY-4.0) on first use, so a clone stays
+small and every number below is reproducible from the published source rather
+than from files that exist only in this repository.
+
+\begin{center}
+\begin{tabular}{@{}lrL{6.6cm}@{}}
+\toprule
+\textbf{Notebook} & \textbf{Runs in} & \textbf{Read it for} \\
+\midrule
+\code{GS-GBM/GBM\_Quickstart} & 4 min & The shortest path from a CSV to a panel \\
+\code{GS-OV/OV\_SelectOmics\_Showcase} & 20 min & Every evaluation module, baselines at matched AUC, step ablation, nested CV, checkpoint resume \\
+Ten per-layer notebooks & 18 to 102 min & One layer each, identical structure, so layers and cohorts compare directly \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Three things the per-layer runs demonstrate that are hard to see from a single
+dataset:
+
+\begin{itemize}
+  \item \textbf{The recommendation overrides the last step when a later step
+  prunes too far.} On OV microRNA, Step 3 cuts Step 2's 115 features to 10 and
+  the recommendation keeps the 115. The run logs that the delivered panel is
+  not the last step's.
+  \item \textbf{Step 3 usually does not run.} It skips when fewer than 30
+  features reach it, which is seven of the ten per-layer notebooks. OV
+  methylation is the near-miss: Step 2 returns 29, one short of the gate, so
+  the most expensive step is skipped on a single feature's margin.
+  \item \textbf{The held-out test catches optimism no training-split statistic
+  can.} OV copy-number validated well and scored 0.584 on unseen samples, a gap
+  of 0.226 labelled \emph{poor}. Read the gap, not just the AUC.
+  \item \textbf{Runtime follows Step 3, not the feature count.} OV copy-number
+  is the slowest notebook at 102 minutes, because Step 2 hands Step 3 seventy
+  features. The 34\,000-feature merged matrices finish sooner, because Step 2
+  cuts them below the gate and Step 3 never runs. \code{algorithm="RF"} reduces
+  it further: the quickstart runs the GBM microRNA layer in four minutes.
+\end{itemize}
+
+A fourth point is visible only across the merged notebooks. Given all 34\,000
+features, both cohorts select almost entirely mRNA: 24 of 25 features for GBM,
+15 of 15 for OV. The per-layer notebooks are the control that makes this
+readable.
+
+%==============================================================================
+\chapter{Benchmarks}
+\label{chap:benchmarks}
+%==============================================================================
+
+The full benchmark report is \code{benchmarks/BENCHMARKS.md}, with the harnesses
+beside it and a reproduction recipe at the end of it. This chapter states the
+headline result and, more importantly, its limits.
+
+\section{The claim, measured}
+
+Against LASSO, ElasticNet, SHAP-based selection, RF importance and other
+baselines on synthetic omics scenarios, at the default \code{algorithm="XGB"}
+over the ten signal-bearing development scenarios:
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Metric} & \textbf{\so{}} & \textbf{SHAP} & \textbf{LASSO} & \textbf{ElasticNet} \\
+\midrule
+Ground-truth recovery (F1) & \textbf{0.804} & 0.577 & 0.548 & \\
+Precision                  & \textbf{0.970} & 0.555 & 0.501 & 0.232 \\
+Recall                     & 0.730 & & 0.893 & \textbf{1.000} \\
+Stability (Kuncheva)       & \textbf{0.690} & 0.420 & & \\
+Features returned          & \textbf{8.2} & 33 & 38 & 126 \\
+False positives on a null control & \textbf{5.8} & 66.8 & 53.6 & 180.0 \\
+Seconds per trial          & 96.9 & 0.8 & 3.5 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The shape of the win is precision, under this classifier. When \so{} returns a
+feature it is almost always a real one, and on a null control with no
+informative features at all it returns 5.8 false positives against RF
+importance's 531.8. The advantage grows with \(p\): F1 0.827 in the target
+regime and 0.915 at \(p \ge 5000\).
+
+\section{How much of this is the classifier?}
+\label{sec:ug-algorithm}
+
+Every figure above is the default's. A result that is really a property of
+gradient boosting would be indistinguishable here from a property of the
+consensus architecture, so the whole benchmark was re-run under each of the four
+supported classifiers: same scenarios, same seeds, same protocol. The
+comparators build their own estimators and never read this setting, so they stay
+a fixed baseline at F1 0.577 for SHAP and 0.548 for LASSO, and only \so{}'s own
+rows move.
+
+\begin{center}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\textbf{Classifier} & \textbf{F1} & \textbf{Prec.} & \textbf{Recall}
+  & \textbf{Kunch.} & \textbf{Feat.} & \textbf{FP} & \textbf{Won} \\
+\midrule
+\code{XGB} (default) & 0.804 & \textbf{0.970} & 0.730 & 0.690 & \textbf{8.2}
+  & 5.8 & 6/10 \\
+\code{RF}  & \textbf{0.830} & 0.748 & \textbf{0.967} & \textbf{0.708} & 14.4
+  & 12.0 & \textbf{9/10} \\
+\code{LR}  & 0.749 & 0.858 & 0.759 & 0.593 & 10.0 & 15.8 & 6/10 \\
+\code{SVM} & 0.508 & 0.572 & 0.505 & 0.312 & 9.5 & \textbf{2.6} & 2/10 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Ten signal-bearing development scenarios at five seeds. FP is the mean number of
+features returned on the null control, where every feature returned is a false
+positive. Won counts the scenarios in which \so{} beats every comparator
+outright.
+
+\begin{itemize}
+  \item \textbf{The headline result survives for three of the four.}
+  \code{XGB}, \code{RF} and \code{LR} all clear every comparator, the weakest
+  of the three still 0.17 above SHAP. \code{RF}, not the default, is the
+  strongest arm on F1 and wins 9 of the 10 scenarios.
+  \item \textbf{The precision does not survive.} 0.970 is specific to gradient
+  boosting. \code{RF} reaches a higher F1 by the opposite route, recall 0.967 on
+  a panel of 14.4 rather than precision 0.970 on a panel of 8.2, so the short
+  panel whose members are almost all real is a property of the default rather
+  than of the intersection. Read 0.970 as the default's figure wherever this
+  guide quotes it.
+  \item \textbf{\code{SVM} is not a usable setting.} F1 0.508 is below SHAP
+  and LASSO, so the pipeline is beaten by the methods it exists to improve on,
+  and it wins 2 of 10 scenarios. Stability falls to 0.312 from 0.690. It returns
+  the fewest features from pure noise, 2.6, but recall 0.505 shows that
+  conservatism is discarding signal rather than noise.
+\end{itemize}
+
+\code{benchmarks/ALGORITHM\_VERIFICATION.md} is the full record: which of the
+package's other claims move with the classifier, which do not, and the
+reconciliation between these development-split means and the pooled figures
+quoted there.
+
+\section{Where it loses, and why that is in this chapter}
+
+\begin{itemize}
+  \item \textbf{Sensitivity.} Recall 0.730 against LASSO's 0.893 and
+  ElasticNet's 1.000. It will miss true features. Chapter~\ref{chap:params}
+  gives the flag that trades the other way, and the price.
+  \item \textbf{Large \(n\), dense signal.} It ranks fifth of eight there; a
+  default ElasticNet scores 1.000 against its 0.729. This is outside the regime
+  it claims.
+  \item \textbf{Runtime.} 124 times SHAP on synthetic data, 29 times LASSO on
+  real integrated data.
+  \item \textbf{Stability does not transfer.} Kuncheva 0.690 and first place on
+  synthetic data, but mid-table on real TCGA lower-grade glioma, where
+  ElasticNet and LASSO are more stable on every layer. Parsimony transfers;
+  stability does not. Equalising the protocol makes this worse rather than
+  better: given the same rows, with no split held back from either side, LASSO
+  and elastic net reach 0.99 to 1.00 agreement across seeds and 100\%
+  recurrence, against \so{}'s 0.81 to 0.84. A convex penalised fit on a fixed
+  design has one optimum, so all of their seed sensitivity came from the split,
+  and little of \so{}'s does.
+  \item \textbf{Step 3 fires in 1 of 55 runs.} On wide inputs the shipped
+  pipeline is effectively two steps. Three attempts to change that are
+  documented, all negative.
+\end{itemize}
+
+\begin{notebox}[One line]
+Choose \so{} when a short, defensible panel is the deliverable and you will
+report the seed. Do not choose it when sensitivity is the objective, when the
+data is large-\(n\) and low-dimensional, when runtime is binding, or when the
+panel must be identical between seeds: for that last one, a penalised
+regression on a fixed design is the more reproducible tool and
+Chapter~\ref{chap:repro} says what to do instead.
+\end{notebox}
+
+%==============================================================================
+\chapter{Troubleshooting}
+%==============================================================================
+
+\begin{longtable}{@{}L{5.0cm}L{8.0cm}@{}}
+\toprule
+\textbf{Symptom} & \textbf{Explanation and remedy} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Symptom} & \textbf{Explanation and remedy} \\
+\midrule
+\endhead
+Algorithm silently became XGB & The data contains missing values and LR/SVM cannot accept them. This is intentional and is logged. Impute beforehand if you must keep LR or SVM. \\
+Step 3 was skipped & Fewer than 30 features reached it. Recursive elimination is not useful on an already-clean panel; this is expected behaviour, not a failure. \\
+The delivered panel is not the last step's & The pipeline evaluation recommended an earlier step. Read \code{validation.recommendation.reason}; this is the system working. \\
+Very few features selected & Raise \code{min\_features\_floor}, which is the control on panel size. \code{min\_consensus} is the other one, and it also changes how strong a claim the panel carries. \\
+A retention target seems to do nothing & The step could not reach it. A \code{UserWarning} names the target and the closest achievable value; the models simply did not use that many features. \\
+\code{agreement\_label} is \code{minimal} & The panel size was reached by relaxing almost all the way. Common on XGB and SVM, whose importance pools are narrow. Not necessarily wrong, but state it alongside the feature list. \\
+Selection optimism suspected & The recommended panel beat the unselected reference by more than 0.05 on the training split. Treat the validation score as unreliable and read the held-out test. \\
+A poor generalisation gap & Validated well, scored badly on unseen samples. Do not use the panel. More data, or fewer selection steps. \\
+Wide bootstrap confidence intervals & The sample is small relative to the task; the validation table flags this. Interpret the selection cautiously. \\
+A validation protocol warned about iterations & It completed fewer than half of them. The interval rests on that many samples, not on \code{n\_bootstrap}. \\
+GPU not used & No CUDA GPU or \code{xgboost} below 2.0 was found; the run fell back to CPU. Set \code{use\_gpu=False} to skip the probe. \\
+Resume did nothing & \code{save\_intermediate\_results} must have been enabled on the earlier run, and the data and package version must match the checkpoint. \\
+Sample-size warnings printed & The dataset triggered one of the four adequacy signals (Chapter~\ref{chap:diagnostics}). These are advisory; the run continues. \\
+\bottomrule
+\end{longtable}
+
+\input{part7_appendix}
+
+%==============================================================================
+\chapter*{References}
+\addcontentsline{toc}{chapter}{References}
+%==============================================================================
+
+\textbf{Example datasets.} The worked examples and figures in this guide use
+data from The Cancer Genome Atlas (TCGA), obtained through the NCI Genomic Data
+Commons (\url{https://portal.gdc.cancer.gov/}). The Glioblastoma Multiforme
+(GBM) cohort used for the figures is described in the first reference below.
+
+\begin{itemize}[leftmargin=1.4em]
+  \item The Cancer Genome Atlas Research Network. (2008). Comprehensive genomic
+  characterization defines human glioblastoma genes and core pathways.
+  \textit{Nature}, 455(7216), 1061--1068. doi:10.1038/nature07385
+  \item Varoquaux, G. (2018). Cross-validation failure: small sample sizes lead
+  to large error bars. \textit{NeuroImage}, 180, 68--77.
+  doi:10.1016/j.neuroimage.2017.06.061
+  \item Kohavi, R. (1995). A study of cross-validation and bootstrap for accuracy
+  estimation and model selection. \textit{IJCAI}, 14(2), 1137--1145.
+  \item Figueroa, R. L., Zeng-Treitler, Q., Kandula, S., and Ngo, L. H. (2012).
+  Predicting sample size required for classification performance. \textit{BMC
+  Medical Informatics and Decision Making}, 12(1), 8. doi:10.1186/1472-6947-12-8
+  \item Meinshausen, N., and B\"uhlmann, P. (2010). Stability selection.
+  \textit{Journal of the Royal Statistical Society: Series B}, 72(4), 417--473.
+  doi:10.1111/j.1467-9868.2010.00740.x
+  \item Shah, R. D., and Samworth, R. J. (2013). Variable selection with error
+  control: another look at stability selection. \textit{Journal of the Royal
+  Statistical Society: Series B}, 75(1), 55--80.
+  doi:10.1111/j.1467-9868.2012.01043.x
+  \item Kuncheva, L. I. (2007). A stability index for feature selection.
+  \textit{Proceedings of the IASTED International Conference on Artificial
+  Intelligence and Applications}, 390--395.
+  \item Lundberg, S. M., and Lee, S. I. (2017). A unified approach to
+  interpreting model predictions. \textit{Advances in Neural Information
+  Processing Systems}, 30. arXiv:1705.07874
+\end{itemize}
+
+\end{document}

@@ -817,3 +817,59 @@ class TestHoldoutRankingIsWired:
 
         assert "folds are used instead of 40" in caplog.text
         assert (ranking["holdout_folds"] < 40).all()
+
+
+# ---------------------------------------------------------------------------
+# Selecting on every row
+# ---------------------------------------------------------------------------
+
+class TestSelectOnAllDataIsHonoured:
+    """
+    The split's excluded rows are the largest measured source of panel churn
+    (BENCHMARKS.md section 10.9), and until this flag existed there was no way
+    to ask for them back: test_size was validated to (0, 1) exclusive, and
+    enable_nested_cv added an estimate on top of the ordinary run without
+    changing where the delivered panel came from.
+    """
+
+    @pytest.mark.integration
+    def test_every_row_selects_and_nested_cv_supplies_the_estimate(
+            self, dataset, tmp_path):
+        # The default run() path, validation included: an empty test frame
+        # travels through every step and through validate_features here, not
+        # only through selection.
+        p = _pipeline(dataset, tmp_path, select_on_all_data=True,
+                      enable_nested_cv=True, outer_cv_splits=2)
+        res = p.run()
+
+        assert p._X_train.shape[0] == 60, "rows were held back anyway"
+        assert p._X_test.empty, "a non-empty test frame with nothing to test"
+        assert list(p._X_test.columns) == list(p._X_train.columns), (
+            "the empty test frame must keep its columns: every step subsets "
+            "it alongside the training matrix"
+        )
+        assert p._y_test is None
+        assert res.get("final_test_evaluation") is None
+        assert "nested_cv" in res, "no held-out set and no nested estimate"
+        assert len(res["nested_cv"]["fold_aucs"]) == 2
+
+    @pytest.mark.integration
+    def test_inner_runs_do_not_inherit_the_flag(self, dataset, tmp_path):
+        """
+        Both inner pipelines copy the outer config and set enable_nested_cv
+        False. Inheriting select_on_all_data through that copy is refused by
+        the config, so every nested fold and every held-out ranking fold
+        would die in the constructor. The outer run completing is the
+        observable consequence; this asserts the mechanism directly so the
+        reason survives a refactor.
+        """
+        p = _pipeline(dataset, tmp_path, select_on_all_data=True,
+                      enable_nested_cv=True, outer_cv_splits=2,
+                      enable_step_evaluations=False)
+
+        inherited = {**p.config.to_dict(), "enable_nested_cv": False}
+        with pytest.raises(ValueError, match="enable_nested_cv"):
+            SelectOmicsConfig.from_dict(inherited)
+
+        overridden = {**inherited, "select_on_all_data": False}
+        assert SelectOmicsConfig.from_dict(overridden).select_on_all_data is False

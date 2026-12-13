@@ -1,0 +1,118 @@
+\appendix
+
+%==============================================================================
+\chapter[Configuration Table]{Comprehensive Configuration Table}
+\label{app:config}
+%==============================================================================
+
+This appendix lists every configuration parameter accepted by
+\code{SelectOmicsConfig}, with its type, default value, permitted values or
+range, and a short description. All parameters are validated when the
+configuration object is constructed, so an invalid value raises an error
+immediately rather than failing partway through a run. Only \code{data\_path}
+and \code{target\_column} are required; all others have the defaults shown.
+
+\small
+\begin{longtable}{@{}L{3.5cm}L{1.6cm}L{2.4cm}L{2.4cm}L{3.2cm}@{}}
+\toprule
+\textbf{Parameter} & \textbf{Type} & \textbf{Default} & \textbf{Allowed / range} & \textbf{Description} \\
+\midrule
+\endfirsthead
+\multicolumn{5}{c}{\textit{(Appendix~\ref{app:config}, continued)}}\\
+\toprule
+\textbf{Parameter} & \textbf{Type} & \textbf{Default} & \textbf{Allowed / range} & \textbf{Description} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{5}{r}{\textit{continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+
+% ---- Required ----
+\code{data\_path} & str/Path & required & existing file & Path to the input data table. \\
+\code{target\_column} & str & required & column name & Name of the class-label column. \\
+
+% ---- Schema ----
+\code{schema\_version} & str & \code{1.0} & \code{1.0} & Configuration schema version, for forward compatibility. \\
+
+% ---- Input ----
+\code{input\_format} & str & \code{auto} & auto, csv, tsv, excel, parquet, hdf5, feather, json & Input format; auto-detected from the extension. \\
+\code{hdf5\_key} & str & \code{data} & any key & Dataset key for HDF5 input. \\
+\code{excel\_sheet\_name} & str/int & \code{0} & index or name & Sheet for Excel input. \\
+
+% ---- Output ----
+\code{output\_dir} & str/Path & \code{selectomics\_results} & any path & Directory for all outputs; created if absent. \\
+\code{output\_format} & str & \code{csv} & csv, tsv, excel, parquet, hdf5, feather, json & Tabular output format. \\
+\code{excel\_output\_engine} & str & \code{openpyxl} & openpyxl, xlsxwriter & Excel writer engine. \\
+\code{save\_intermediate\_results} & bool & \code{True} & True/False & Write per-step matrices and summaries; required for resume. \\
+\code{create\_visualizations} & bool & \code{True} & True/False & Generate and save all figures. \\
+\code{plot\_format} & str & \code{png} & png, svg, pdf, tiff, jpeg & Figure format. \\
+\code{verbose} & bool & \code{False} & True/False & Print step-by-step progress. \\
+
+% ---- Algorithm, consensus, compute ----
+\code{algorithm} & str & \code{XGB} & LR, XGB, RF, SVM & Classifier; auto-switched to XGB when NaNs are present and LR or SVM was asked for. \\
+\code{n\_consensus\_models} & int & \code{10} & \(\ge 1\) & Consensus models per step. \\
+\code{random\_seed} & int & \code{42} & \([0, 2^{32})\) & Master seed for every stochastic operation. \\
+\code{n\_jobs} & int & \code{-1} & \(-1\) or \(\ge 1\) & Threads per estimator. Does not change results. \\
+\code{use\_gpu} & bool & \code{True} & True/False & Probe for a CUDA GPU for XGBoost. Does shift results slightly. \\
+
+% ---- Split / CV / tuning ----
+\code{test\_size} & float & \code{0.25} & \(0 < x < 1\) & Held-out test fraction; ignored when \code{select\_on\_all\_data}. \\
+\code{select\_on\_all\_data} & bool & \code{False} & True/False & Select on every row. Requires \code{enable\_nested\_cv}; forces \code{enable\_final\_test\_evaluation} to False. \\
+\code{cv\_splits} & int/None & \code{None} & \(\ge 2\) or None & Explicit fold count; automatic if None. \\
+\code{min\_cv\_splits} & int & \code{3} & \(\ge 2\) & Lower bound for automatic fold selection. \\
+\code{max\_cv\_splits} & int & \code{20} & \(\ge\) \code{min\_cv\_splits} & Upper bound for automatic fold selection. \\
+\code{quick\_tune\_iterations} & int & \code{50} & \(\ge 1\) & Randomised-search candidates for tuning. \\
+
+% ---- Step control ----
+\code{enable\_step1} & bool & \code{True} & True/False & Data cleaning. \\
+\code{enable\_step2} & bool & \code{True} & True/False & Regularisation. \\
+\code{enable\_step3} & bool & \code{True} & True/False & Wrappers (auto-skipped below 30 features). \\
+\code{enable\_step\_evaluations} & bool & \code{True} & True/False & Per-step consensus AUC reports and figures. \\
+\code{enable\_final\_test\_evaluation} & bool & \code{True} & True/False & Held-out test metrics on the recommended panel. \\
+
+% ---- Selection thresholds ----
+\code{max\_variance\_threshold} & float & \code{0.30} & \(> 0\) & Upper bound of the Step 1 variance grid. \\
+\code{min\_correlation\_threshold} & float & \code{0.70} & \(0 < x < 1\) & Most aggressive correlation threshold in the Step 1 grid. \\
+\code{class\_aware\_correlation} & bool & \code{True} & True/False & Pooled within-class correlation with an \(\eta^2\) priority, rather than total Pearson with a variance priority. \\
+\code{min\_features\_floor} & int & \code{15} & \(\ge 1\) & Absolute floor any step may return; capped at the consensus ceiling. \\
+\code{min\_consensus} & float/None & \code{0.4} & \(0 < x \le 1\) or None & Brake on the relaxation from unanimity. \\
+\code{step2\_target\_retention} & float & \code{1.0} & \(0 < x \le 1\) & Fraction of the reachable pool each Step 2 stage keeps. \\
+\code{step2\_stage\_colsample} & float & \code{0.3} & \(0 < x \le 1\) & Column-sampling rate for Step 2 XGB stage models. Lower widens the pool. \\
+\code{step2\_role} & str & \code{terminal} & terminal, prefilter & Whether Step 2 makes the final cut or defers it to Step 3. \\
+\code{allow\_union\_rung} & bool & \code{False} & True/False & Union rung beneath the intersection ladder. Recall over precision. \\
+\code{stability\_threshold} & float/None & \code{None} & \(0 < x \le 1\) or None & Floor on Step 3 stability frequency. None resolves to 0.6. \\
+\code{step3\_target\_retention} & float & \code{0.6} & \(0 < x < 1\) & Target fraction of Step 3 input features retained. \\
+
+% ---- Validation / calibration / nested / ranking ----
+\code{n\_bootstrap} & int & \code{100} & \(\ge 10\) & Bootstrap iterations for feature-set validation. \\
+\code{calibrate\_probabilities} & bool & \code{False} & True/False & Wrap the final model in isotonic calibration. \\
+\code{enable\_nested\_cv} & bool & \code{False} & True/False & Nested CV of the whole procedure, recommendation included. \\
+\code{outer\_cv\_splits} & int & \code{5} & \(\ge 2\) & Outer folds for nested CV. \\
+\code{enable\_holdout\_ranking} & bool & \code{False} & True/False & Rank the steps on folds held out of the training split. \\
+\code{holdout\_ranking\_splits} & int & \code{5} & \(\ge 2\) & Ranking folds taken from the training split; lowered to the smallest class size when that is smaller. \\
+\end{longtable}
+\normalsize
+
+\vspace{1em}
+\begin{notebox}[Preset overrides]
+The presets in Chapter~\ref{chap:presets} set groups of these parameters.
+\code{quick}, \code{standard} and \code{thorough} differ only in
+\code{n\_consensus\_models}, \code{quick\_tune\_iterations}, \code{n\_bootstrap}
+and whether Step 3 runs. \code{omics} additionally sets
+\code{stability\_threshold} to 0.259 and \code{step3\_target\_retention} to
+0.354. Any preset value can itself be overridden with a keyword argument or a
+\code{--set} flag.
+\end{notebox}
+
+\vspace{1em}
+\begin{notebox}[Fields removed since 0.6.x]
+\code{consensus\_threshold}, the four \code{*\_percentile\_range} tuples,
+\code{step4\_target\_retention}, \code{enable\_step4} and
+\code{enable\_final\_importance\_analysis} no longer exist. A config that still
+sets one of them loads with the usual unknown-key \code{UserWarning} and the
+field is ignored. Chapters~\ref{chap:concepts} and \ref{chap:params} explain
+what replaced the first two; the rest belonged to the explainer step, which was
+removed.
+\end{notebox}

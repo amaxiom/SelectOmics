@@ -1,0 +1,288 @@
+%==============================================================================
+\chapter[Pipeline Evaluation]{Pipeline Evaluation and the Recommendation}
+\label{chap:validation}
+%==============================================================================
+
+After the selection stages complete, \code{validate\_features} subjects the
+feature set produced at \emph{each} step to an independent, multi-protocol
+assessment on the training split only. This answers a different question from
+the per-step consensus AUC: how does each candidate panel hold up under several
+distinct resampling schemes, and which one should be delivered?
+
+This evaluation is not optional in any meaningful sense. It is what turns a
+sequence of selection steps into a recommendation, and \code{run()} performs it
+unless you explicitly pass \code{validate=False}.
+
+\section{Three validation protocols}
+
+The \code{FeatureSetValidator} runs three protocols per feature set:
+
+\begin{enumerate}
+  \item \textbf{Stratified k-fold cross-validation}, repeated over three model
+  seeds, scored by \code{roc\_auc\_ovr}. Reports mean and standard deviation.
+  \item \textbf{Leave-one-out or stratified shuffle-split}. Full leave-one-out
+  is used when \(n \le 50\); otherwise a 30-iteration stratified shuffle-split
+  with an adaptively sized test fraction.
+  \item \textbf{Bootstrap out-of-bag}. Repeated bootstrap resampling
+  (\code{n\_bootstrap}, default 100) with evaluation on the out-of-bag samples,
+  producing a 95\% confidence interval from the 2.5th and 97.5th percentiles.
+\end{enumerate}
+
+A protocol that loses most of its iterations still returns a number, so both
+loops count their failures and warn when fewer than half the iterations
+completed. Read such a warning as saying the interval rests on that many
+samples, not on the number you configured.
+
+\section{The comparison table and adequacy flags}
+
+The results are collated into \code{feature\_set\_validation}, one row per step,
+with the cross-validation, leave-one-out, and bootstrap AUCs and standard
+deviations, the bootstrap confidence interval and its width, and two adequacy
+flags. A confidence-interval width above 0.3 is flagged \emph{critical}, above
+0.2 \emph{caution}. The \code{overall\_adequacy} column combines this with the
+up-front sample-size severity, so that a narrow interval on an underpowered
+dataset is not read as reassurance.
+
+Each candidate is summarised by a weighted composite AUC,
+\[
+\text{weighted} = 0.5\,\text{cv} + 0.25\,\text{loo} + 0.25\,\text{bootstrap},
+\]
+which is the score the steps are ranked on by default.
+
+\section{Choosing the panel: the one-standard-error rule}
+
+The top-scoring panel is not simply taken. \so{} applies the classical
+one-standard-error rule: among all panels scoring within one standard error of
+the best, it delivers the \emph{smallest}, breaking size ties by score.
+
+\begin{warnbox}[Why argmax is the wrong rule here]
+Taking the highest score directly was measured and is actively harmful. On one
+development scenario it took a 620-feature panel at F1 0.032 over an 18-feature
+one at F1 0.714, for an AUC difference of 0.0003. Across 12 runs argmax never
+improved on the last step and halved mean F1 twice, because AUC and selection
+quality pull in opposite directions at \(n \ll p\).
+\end{warnbox}
+
+The tolerance is the widest defensible uncertainty estimate available, the
+largest of the cross-validation standard error, the bootstrap standard
+deviation, and the confidence-interval half width, \emph{floored} at
+\code{MIN\_SCORE\_TOLERANCE}\(=0.005\).
+
+\begin{notebox}[Why the rule needs a floor]
+AUC saturates at \(n \ll p\). Measured on one development scenario, every panel
+from 18 features to the full 2000 scored a cross-validation AUC of exactly
+1.0000 with a standard deviation of 0.0000, so a variance-derived band had zero
+width and the rule collapsed back to argmax exactly where it was needed most.
+Half a point of AUC is below anything that changes a downstream decision, and no
+difference below that can justify hundreds of extra features, whatever the
+variance estimates say.
+\end{notebox}
+
+When parsimony rather than raw score decided the choice, the reported
+\code{reason} says so explicitly and names both panels, so a reader comparing
+the verdict against the comparison table can see that the winner not topping it
+was deliberate.
+
+\section{The quality label}
+
+The chosen panel is labelled from the score it was ranked on and its stability
+ratio (standard deviation over mean):
+
+\begin{center}
+\begin{tabular}{@{}lL{8.4cm}@{}}
+\toprule
+\textbf{Label} & \textbf{Condition} \\
+\midrule
+\code{RECOMMENDED}     & score above 0.8 and stability ratio below 0.15 \\
+\code{CAUTION}         & score above 0.7 \\
+\code{NOT RECOMMENDED} & otherwise \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The selection-optimism guard}
+
+Those thresholds are applied to a score that selection has already inflated,
+because validation cross-validates each panel on the same samples its features
+were selected from. The more aggressive the selection, the more optimistic the
+score. On a null control with no informative features at all, a panel validated
+at 0.84 and would have been labelled \code{CAUTION} or better while its held-out
+AUC was 0.46.
+
+The least-selected panel, Step 0 with every feature, carries no selection at all
+and is therefore the one unbiased reference in the comparison. When the
+recommended panel beats it by more than
+\code{MAX\_PLAUSIBLE\_SELECTION\_GAIN}\(=0.05\), the label is downgraded and the
+reason says why.
+
+\begin{notebox}[Where 0.05 comes from]
+Measured with nested cross-validation on GBM, OV and LGG microRNA cohorts and a
+5000-feature synthetic set, 20 outer folds in all, the recommended panel's
+validation score exceeded the reference's by at most 0.021. On the null control,
+where selection can only fit noise, it exceeded it by 0.23 to 0.37. A gain above
+0.05 cannot be told apart from selection fitting noise using the training split
+alone, so it is flagged rather than trusted.
+\end{notebox}
+
+The guard changes the \emph{label} only, never the choice, and reports
+\code{reference\_id}, \code{selection\_gain}, and
+\code{selection\_optimism\_suspected} so you can see what it saw.
+
+\begin{warnbox}[What the guard cannot catch]
+It compares the panel against Step 0. When Step 0 is itself optimistic, as it
+was on the bundled ovarian copy-number example, the gain is small and the guard
+stays quiet while every panel is inflated together. Optimism shared by every
+panel is what the held-out test exists to expose, and no training-split
+statistic substitutes for it.
+\end{warnbox}
+
+\section{Ranking on held-out folds instead}
+
+By default the ranking uses validation that shares its samples with selection.
+Setting \code{enable\_holdout\_ranking=True} instead ranks the steps on
+\code{holdout\_ranking\_splits} folds carved out of the \emph{training} split, so
+no panel is scored on the rows that selected it. The test split is untouched
+either way. The recommendation then reports \code{ranking\_basis} as
+\code{'held-out folds from the training split'}, takes its tolerance band from
+the spread of the fold means, derives the quality label from that score, and
+disables the optimism guard, which has nothing left to correct.
+
+\begin{warnbox}[Measured, and off by default]
+This sounds strictly better and is not. An AUC ranking at \(n \ll p\) turns on
+noise and favours larger panels. On seven datasets at five folds it changed
+three of seven choices and every change was worse on ground truth: a multiclass
+F1 of 0.99 became 0.18, a rescue case went from 0.73 to 0.24, and on the null
+control it selected 592 noise features. The AUC differences it acted on were
+0.002 to 0.025. Switch it on when predictive AUC on new samples is the
+deliverable rather than a short panel. Section 8 of the benchmark report carries
+the per-dataset numbers.
+\end{warnbox}
+
+\section{Retrieving the result}
+
+\begin{lstlisting}[style=sopython]
+# Present only when a recommendation could be built, so use .get().
+rec = pipeline.results.get("recommendation")
+if rec is not None:
+    print(rec["step_id"], rec["n_features"], rec["quality"])
+    print(rec["ranking_basis"], rec["ranking_score"])
+    if rec["selection_optimism_suspected"]:
+        print("gain over", rec["reference_id"], "=", rec["selection_gain"])
+
+# results["validation"] is a different thing: the comparison table and the
+# raw per-protocol results, not the choice made from them.
+comparison = pipeline.results["validation"]["comparison_df"]
+
+features = pipeline.get_recommended_features()
+\end{lstlisting}
+
+%==============================================================================
+\chapter{Visualisations}
+\label{chap:viz}
+%==============================================================================
+
+When \code{create\_visualizations} is enabled, \so{} writes a set of diagnostic
+figures in \code{plot\_format} (\code{png}, \code{svg}, \code{pdf}, \code{tiff},
+or \code{jpeg}; raster figures at 300 dpi, JPEG at quality 95). All figures use
+the viridis colour map, place legends clearly, and are designed to be read
+without reference to the console log.
+
+\begin{notebox}[Example data provenance]
+The figures in this chapter come from the bundled quickstart run: a five-class
+microRNA classification of the TCGA Glioblastoma Multiforme (GBM) cohort (244
+samples, 286 microRNA features), algorithm \code{RF}, 5 consensus models, seed
+42. It is reproducible in about four minutes from
+\code{examples/GS-GBM/GBM\_Quickstart.ipynb}. The data derive from The Cancer
+Genome Atlas (TCGA) Research Network and were obtained through the NCI Genomic
+Data Commons. See the References for citations.
+\end{notebox}
+
+\section{Pipeline summary}
+
+The pipeline summary (Figure~\ref{fig:pipeline}) is the headline diagnostic. The
+left panel overlays the feature count (falling sharply) against the
+cross-validation AUC (roughly flat or rising) across the steps; the right panel
+shows the same as a features-versus-performance trade-off. Together they make
+the central claim of the method visible at a glance: dimensionality collapses
+while predictive performance is preserved.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/pipeline_summary.png}
+\caption{Pipeline summary. Feature count falls from 286 to 16 across the three
+selection steps while the cross-validation AUC holds at 0.866 against the
+full-feature reference's 0.868. Left: feature count against CV performance.
+Right: the features-versus-performance trade-off.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Per-step consensus versus reference}
+
+Each step emits a box plot and an ROC figure comparing its consensus models
+against the Step 0 reference (Figure~\ref{fig:stepbox}). The box plot shows the
+distribution of per-fold AUCs; overlapping boxes at or above the reference
+indicate that the reduction did not cost performance. This is the figure that
+makes the per-step impact of selection legible, and it is why Step 0 exists.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/step_consensus_vs_reference_boxplots.png}
+\caption{Step 3 consensus versus reference AUC distribution. The consensus of
+models on 16 features matches the 286-feature reference, which is the result a
+successful reduction produces.}
+\label{fig:stepbox}
+\end{figure}
+
+\section{Final model: learning curve and ROC}
+
+The final-model figure (Figure~\ref{fig:learning}) pairs a learning curve with a
+training-versus-test ROC. The learning curve shows training and
+cross-validation AUC as a function of training-set size, with shaded standard
+deviation bands; a converging gap suggests the model is not starved of data. The
+ROC panel overlays the training cross-validation ROC and the held-out test ROC,
+with a marker at the 95\% specificity operating point. The separation between
+those two curves is the generalisation gap in visual form.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/learning_curve_roc.png}
+\caption{Final model diagnostics on the 16-feature recommended panel. Left:
+learning curve with standard-deviation bands. Right: training versus test ROC.
+The held-out test AUC is 0.858 against a training CV AUC close to it, a gap
+labelled \emph{excellent}.}
+\label{fig:learning}
+\end{figure}
+
+\section{Final model: per-class ROC and confusion matrix}
+
+Figure~\ref{fig:roccm} shows one ROC curve per class with its AUC, and the
+test-set confusion matrix as a heatmap. This is where per-class strengths and
+weaknesses become visible: a class with a high AUC but a confused row indicates a
+threshold problem, not a ranking problem.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/roc_confusion.png}
+\caption{Per-class ROC curves (left) and test-set confusion matrix (right) for
+the final model, fitted on the 16-feature recommended panel and scored on the
+held-out test set.}
+\label{fig:roccm}
+\end{figure}
+
+\section{Validation comparison}
+
+The validation comparison (Figure~\ref{fig:valcomp}) collects four panels: the
+three protocols' AUCs per step as grouped bars; feature count against
+cross-validation AUC; bootstrap AUC with 95\% confidence intervals; and a
+stability panel showing each step's coefficient of variation. It is the visual
+counterpart to the recommendation logic earlier in this chapter, and the place
+to look when you want to see why an earlier step was preferred.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/validation_comparison.png}
+\caption{Validation comparison across steps. Clockwise from top left: validation
+method comparison, features versus performance, stability (coefficient of
+variation, lower is more stable), and bootstrap confidence intervals.}
+\label{fig:valcomp}
+\end{figure}

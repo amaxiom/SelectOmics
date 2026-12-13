@@ -79,6 +79,7 @@ from ..utils.helpers import (
     save_step_summary,
     _binary_search_percentile,
     relax_consensus_intersection,
+    representative_replicate,
 )
 from ..data.loaders import save_from_config
 from .step0_reference import _print_adequacy_warning
@@ -450,6 +451,25 @@ def run_step3_wrapper(
             "holds at that level.",
             n_models, n_models, consensus.votes_required, n_models,
             final_selected.sum(), consensus.agreement * 100, consensus.label,
+        )
+    elif consensus.how == 'floor_nearest':
+        logger.info(
+            "  Stopped at %d/%d votes (%s) with %d features rather than "
+            "relaxing further: the %d-feature minimum falls between two vote "
+            "levels, and the next one down overshoots it by more than this "
+            "one falls short.",
+            consensus.votes_required, n_models, consensus.label,
+            final_selected.sum(), consensus.floor_used,
+        )
+    elif consensus.how == 'union':
+        logger.warning(
+            "  The intersection could not reach the %d-feature minimum at "
+            "any vote level, so the union rung was used: %d features kept by "
+            "at least %d/%d replicates in AT LEAST ONE stage rather than in "
+            "both. This is allow_union_rung, and it trades precision for "
+            "recall.",
+            consensus.floor_used, final_selected.sum(),
+            consensus.votes_required, n_models,
         )
     elif consensus.how == 'consensus_limited':
         logger.warning(
@@ -1369,10 +1389,10 @@ def _evaluate_step3(
     if n_models == 1:
         consensus_result = list(step3_evaluation["results"].values())[0]
     else:
-        best_name = max(
-            step3_evaluation["results"],
-            key=lambda k: step3_evaluation["results"][k]["mean_auc"],
-        )
+        # Not max: the replicates are exchangeable, so the
+        # largest of their AUCs is the luckiest rather than the
+        # best. See representative_replicate.
+        best_name = representative_replicate(step3_evaluation["results"])
         consensus_result = step3_evaluation["results"][best_name]
 
     logger.info("Step 3 Individual Model Performance:")
@@ -1465,10 +1485,9 @@ def _plot_step3(
     if ref_result_step0 is not None:
         comparison[f"Ref-{algorithm}"] = ref_result_step0
 
-    best_name = max(
-        step3_evaluation["results"],
-        key=lambda k: step3_evaluation["results"][k]["mean_auc"],
-    )
+    # Not max, for the reason in representative_replicate: the
+    # plotted replicate should be a typical one, not the luckiest.
+    best_name = representative_replicate(step3_evaluation["results"])
     comparison[f"Consensus-{algorithm}"] = step3_evaluation["results"][best_name]
 
     fold_aucs = {name: result["fold_aucs"] for name, result in comparison.items()}

@@ -104,7 +104,11 @@ from ..models.base import build_consensus_pipeline
 # Kept small (100) so seeds stay distinct from Step 2 (200) and Step 3 (400).
 _SEED_STEP: int = 100
 from ..models.evaluation import evaluate_models_collection
-from ..utils.helpers import agreement_label, save_step_summary
+from ..utils.helpers import (
+    agreement_label,
+    representative_replicate,
+    save_step_summary,
+)
 from ..data.loaders import save_from_config
 from .step0_reference import _print_adequacy_warning
 
@@ -895,10 +899,10 @@ def _evaluate_step1(
     if n_models == 1:
         consensus_result = list(step1_evaluation["results"].values())[0]
     else:
-        best_name = max(
-            step1_evaluation["results"],
-            key=lambda k: step1_evaluation["results"][k]["mean_auc"],
-        )
+        # Not max: the replicates are exchangeable, so the
+        # largest of their AUCs is the luckiest rather than the
+        # best. See representative_replicate.
+        best_name = representative_replicate(step1_evaluation["results"])
         consensus_result = step1_evaluation["results"][best_name]
 
     # Print individual model performance.
@@ -1007,10 +1011,9 @@ def _plot_step1(
     if ref_result_step0 is not None:
         comparison[f"Ref-{algorithm}"] = ref_result_step0
 
-    best_name = max(
-        step1_evaluation["results"],
-        key=lambda k: step1_evaluation["results"][k]["mean_auc"],
-    )
+    # Not max, for the reason in representative_replicate: the
+    # plotted replicate should be a typical one, not the luckiest.
+    best_name = representative_replicate(step1_evaluation["results"])
     comparison[f"Consensus-{algorithm}"] = step1_evaluation["results"][best_name]
 
     fold_aucs = {name: result["fold_aucs"] for name, result in comparison.items()}

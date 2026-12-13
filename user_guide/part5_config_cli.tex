@@ -1,0 +1,583 @@
+%==============================================================================
+\chapter{Configuration Reference}
+\label{chap:config}
+%==============================================================================
+
+Configuration is expressed either as a plain dictionary passed to
+\code{SelectOmicsPipeline} or as a \code{SelectOmicsConfig} object. All values
+are validated on construction, so an invalid configuration cannot exist in
+memory. Only \code{data\_path} and \code{target\_column} are required; every
+other option has a default. Unknown keys are ignored with a \code{UserWarning},
+so configs from older versions remain loadable, but a misspelled key silently
+reverts to its default: read those warnings.
+
+Appendix~\ref{app:config} carries the same fields in one table with types and
+permitted ranges.
+
+\section{Input and output}
+
+\begin{longtable}{@{}L{4.2cm}L{2.6cm}L{6.2cm}@{}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\endhead
+\code{data\_path} & required & Path to the input data file. \\
+\code{target\_column} & required & Name of the class-label column. \\
+\code{schema\_version} & \code{1.0} & Config schema version, for compatibility when loading serialised configs. \\
+\code{input\_format} & \code{auto} & Input format; auto-detected from the extension. One of auto, csv, tsv, excel, parquet, hdf5, feather, json. \\
+\code{hdf5\_key} & \code{data} & Dataset key for HDF5 input. \\
+\code{excel\_sheet\_name} & \code{0} & Sheet index or name for Excel input. \\
+\code{output\_dir} & \code{selectomics\_results} & Directory for all outputs; created if absent. \\
+\code{output\_format} & \code{csv} & Tabular output format: csv, tsv, excel, parquet, hdf5, feather, json. \\
+\code{excel\_output\_engine} & \code{openpyxl} & Excel writer engine (openpyxl or xlsxwriter). \\
+\code{save\_intermediate\_results} & \code{True} & Write per-step matrices and summaries; required for resume. \\
+\code{create\_visualizations} & \code{True} & Generate and save all figures. \\
+\code{plot\_format} & \code{png} & Figure format: png, svg, pdf, tiff, jpeg. \\
+\code{verbose} & \code{False} & Print step-by-step progress through the logger. \\
+\bottomrule
+\end{longtable}
+
+\section{Algorithm, consensus, and compute}
+
+\begin{longtable}{@{}L{4.2cm}L{2.2cm}L{6.6cm}@{}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\endhead
+\code{algorithm} & \code{XGB} & Classifier: LR, XGB, RF, or SVM. Auto-switched to XGB if the data has missing values and LR or SVM was requested. \textbf{SVM is not recommended}: on the benchmark it falls below SHAP and LASSO, so the pipeline is beaten by the methods it exists to improve on (Chapter~\ref{chap:benchmarks}). \\
+\code{n\_consensus\_models} & \code{10} & Number of consensus models per step. Higher is more stable but slower. \\
+\code{random\_seed} & \code{42} & Master seed for every stochastic operation. \\
+\code{n\_jobs} & \code{-1} & Threads each estimator may use. Does not change results. \\
+\code{use\_gpu} & \code{True} & Probe for a CUDA GPU for XGBoost; falls back to CPU silently. Does shift results slightly. \\
+\bottomrule
+\end{longtable}
+
+\section{Splitting, cross-validation, and tuning}
+
+\begin{longtable}{@{}L{4.2cm}L{2.2cm}L{6.6cm}@{}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\endhead
+\code{test\_size} & \code{0.25} & Held-out test fraction; \(0 < \text{value} < 1\). Ignored when \code{select\_on\_all\_data} is set. \\
+\code{select\_on\_all\_data} & \code{False} & Select on every row and hold nothing back. Requires \code{enable\_nested\_cv}, which then supplies the performance estimate, and switches \code{enable\_final\_test\_evaluation} off with a warning. See Chapter~\ref{chap:params}. \\
+\code{cv\_splits} & \code{None} & Explicit fold count; if unset, chosen automatically from the smallest class size. \\
+\code{min\_cv\_splits} & \code{3} & Lower bound for automatic fold selection. \\
+\code{max\_cv\_splits} & \code{20} & Upper bound for automatic fold selection. \\
+\code{quick\_tune\_iterations} & \code{50} & Randomised-search candidates for the tuning pass. \\
+\bottomrule
+\end{longtable}
+
+\section{Step control and evaluation panels}
+
+\begin{longtable}{@{}L{4.8cm}L{2.0cm}L{6.2cm}@{}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\endhead
+\code{enable\_step1} & \code{True} & Data cleaning. \\
+\code{enable\_step2} & \code{True} & Regularisation. \\
+\code{enable\_step3} & \code{True} & Wrappers (auto-skipped below 30 features). \\
+\code{enable\_step\_evaluations} & \code{True} & Per-step consensus AUC reports and comparison figures. \\
+\code{enable\_final\_test\_evaluation} & \code{True} & Held-out test metrics on the recommended panel. \\
+\bottomrule
+\end{longtable}
+
+\section{Selection thresholds and targets}
+
+\begin{longtable}{@{}L{4.8cm}L{2.0cm}L{6.2cm}@{}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\endhead
+\code{max\_variance\_threshold} & \code{0.30} & Upper bound of the Step 1 variance grid. \\
+\code{min\_correlation\_threshold} & \code{0.70} & Most aggressive (lowest) correlation threshold in the Step 1 grid. \\
+\code{class\_aware\_correlation} & \code{True} & Use the pooled within-class correlation matrix with an \(\eta^2\) priority, rather than total Pearson with a variance priority. \\
+\code{min\_features\_floor} & \code{15} & Absolute floor on what any step may return, and in practice the setting that determines panel size. \\
+\code{min\_consensus} & \code{0.4} & The brake on relaxation: how thin agreement may get in pursuit of the floor. \code{None} removes the brake. \\
+\code{step2\_target\_retention} & \code{1.0} & Fraction of the reachable pool each Step 2 stage keeps. \\
+\code{step2\_stage\_colsample} & \code{0.3} & Column-sampling rate for Step 2's XGB stage models, which sets the pool size. Lower widens it. \\
+\code{step2\_role} & \code{terminal} & Whether Step 2 makes the final cut (\code{terminal}) or deliberately keeps more for Step 3 (\code{prefilter}). \\
+\code{allow\_union\_rung} & \code{False} & Add a union rung beneath the intersection ladder in Steps 2 and 3. Trades precision for recall. \\
+\code{stability\_threshold} & \code{None} \(\to 0.6\) & Floor on Step 3 stability selection frequency, below which a feature casts no stability vote. \\
+\code{step3\_target\_retention} & \code{0.6} & Target fraction of Step 3 input features retained. \\
+\bottomrule
+\end{longtable}
+
+\section{Validation, calibration, nested CV, and ranking}
+
+\begin{longtable}{@{}L{4.8cm}L{2.0cm}L{6.2cm}@{}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\endhead
+\code{n\_bootstrap} & \code{100} & Bootstrap iterations for feature-set validation. \\
+\code{calibrate\_probabilities} & \code{False} & Wrap the final model in isotonic \code{CalibratedClassifierCV}. \\
+\code{enable\_nested\_cv} & \code{False} & Finish \code{run()} with nested CV of the whole procedure, recommendation included. \\
+\code{outer\_cv\_splits} & \code{5} & Outer folds when nested CV is enabled. \\
+\code{enable\_holdout\_ranking} & \code{False} & Rank the steps on folds held out of the training split rather than on validation that shares its samples with selection. \\
+\code{holdout\_ranking\_splits} & \code{5} & Number of ranking folds taken from the training split. \\
+\bottomrule
+\end{longtable}
+
+\section{Serialisation and construction helpers}
+
+\code{SelectOmicsConfig} can be built directly, from a preset, from a
+dictionary, or from a file, and can be written back out:
+
+\begin{lstlisting}[style=sopython]
+from SelectOmics import SelectOmicsConfig
+
+cfg = SelectOmicsConfig("data.csv", "Class", algorithm="RF")
+cfg = SelectOmicsConfig.from_dict({"data_path": "data.csv",
+                                   "target_column": "Class"})
+cfg = SelectOmicsConfig.from_yaml("config.yaml")
+cfg = SelectOmicsConfig.from_json("config.json")
+
+cfg.to_json("config.json")          # round-trippable
+cfg.to_yaml("config.yaml")
+print(cfg.diff_from_defaults())     # only the non-default fields
+tmpl = SelectOmicsConfig.template_yaml()  # fully commented template
+\end{lstlisting}
+
+\code{diff\_from\_defaults()} excludes \code{data\_path},
+\code{target\_column} and \code{schema\_version}, and the \code{repr} of a
+config shows only those non-default fields, which makes it a compact record of
+what you actually changed.
+
+%==============================================================================
+\chapter{Choosing Key Parameters}
+\label{chap:params}
+%==============================================================================
+
+Most fields can be left alone. Five decide the character of a run.
+
+\section{\texttt{n\_consensus\_models}}
+
+Controls the trade-off between selection stability and runtime. Each consensus
+model uses a distinct seed derived from \code{random\_seed}; more models reduce
+the variance of consensus voting.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Dataset size} & \textbf{Recommended} & \textbf{Notes} \\
+\midrule
+\(n < 50\)          & 1        & Only one model is reliable at this scale \\
+\(50 \le n < 150\)  & 3 to 5   & \code{suggest()} sets 3 \\
+\(150 \le n < 500\) & 5 to 10  & \code{suggest()} sets 5 \\
+\(n \ge 500\)       & 10 to 20 & \code{suggest()} sets 10 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{\texttt{min\_features\_floor}}
+
+The absolute floor on what any step may return, and in practice the setting that
+determines panel size. Because each step relaxes its consensus requirement one
+vote at a time until the floor is met, this is what to change when the pipeline
+returns too few features.
+
+Measured with every other setting held fixed, over six development scenarios at
+five seeds:
+
+\begin{center}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+\textbf{Floor} & \textbf{Composite} & \textbf{F1} & \textbf{Kuncheva} & \textbf{Runtime} \\
+\midrule
+5  & 0.716 & 0.624 & 0.490 & 162 s \\
+8  & 0.784 & 0.714 & 0.614 & 160 s \\
+10 & 0.808 & 0.745 & 0.660 & 159 s \\
+\textbf{15 (default)} & \textbf{0.820} & 0.760 & \textbf{0.683} & \textbf{157 s} \\
+20 & 0.819 & 0.763 & 0.674 & 327 s \\
+25 & 0.820 & 0.764 & 0.672 & 389 s \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Monotonic to 15, then flat: 15, 20 and 25 differ by less than 0.001. What
+separates them is cost. Floors of 20 and above pass enough features to wake Step
+3, the most expensive step, for no measurable gain. Lower it when you expect a
+compact signal, since a floor above the true number of informative features has
+to pad the panel.
+
+A floor larger than the consensus ceiling cannot be honoured. It is capped at
+the number of features some model actually selected, and the capping is logged.
+This is why a floor of 30 can still return 12 features.
+
+\begin{notebox}[When the floor is wider than the signal, the brake saves you]
+A floor asking for more features than the data supports does not pad the panel
+out to that number. \code{min\_consensus} stops the descent first and the step
+reports \code{consensus\_limited}, which means precisely that the floor could
+not be met at an acceptable agreement level. Measured on two synthetic
+scenarios with 10 informative features among 2000, Step 2 only, at the shipped
+defaults (floor 15, brake 0.4, 5 models, so the descent stops at 2 of 5):
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Scenario} & \textbf{Rung} & \textbf{Features} & \textbf{Precision} & \textbf{Kuncheva} \\
+\midrule
+additive, best available    & 3 of 5 & 10.0 & 1.000 & 1.000 \\
+additive, delivered         & 2 of 5 & 10.0 & 1.000 & 1.000 \\
+interaction, best available & 3 of 5 & 10.4 & 0.964 & 0.962 \\
+interaction, delivered      & 2 of 5 & 12.8 & 0.799 & 0.803 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+On the first scenario the defaults deliver the best rung the ladder has, on all
+five seeds. On the second they give up 0.164 of precision by stopping one rung
+looser than ideal, and \code{min\_consensus=0.6} recovers it. Recall is 1.000
+throughout, so nothing is missed either way.
+
+Read \code{consensus\_limited} with a short panel as the pipeline telling you
+the floor was optimistic. If the panel is instead longer than the biology you
+expect, raise \code{min\_consensus} rather than lowering the floor: on narrow
+data the brake is what bound, so the floor is not the lever.
+\end{notebox}
+
+\section{\texttt{min\_consensus}}
+
+The brake on the relaxation described in Chapter~\ref{chap:concepts}. Relaxation
+stops there even if the feature floor has not been reached.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Value} & \textbf{Meaning} \\
+\midrule
+\code{0.4} (default) & Stop before agreement gets thin \\
+\code{0.8}           & Strong agreement or nothing \\
+\code{1.0}           & Unanimity or nothing \\
+\code{None}          & No brake; relax as far as the floor requires \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{warnbox}[Read the direction carefully]
+\code{0.4} is \emph{stricter} than no brake, not looser. Without it the
+relaxation can bottom out at one vote in ten, which costs both accuracy and
+reproducibility. The response has an interior optimum: composite objective by
+setting, over 205 configurations on two scenarios, was 0.751 (\code{None}),
+\textbf{0.784} (\code{0.4}), 0.743 (0.6), 0.599 (0.8) and 0.503 (1.0). A second
+phase on three scenarios confirmed 0.4 on every scenario individually.
+Enforcing agreement helps; demanding all of it does not, because at unanimity
+almost nothing survives.
+\end{warnbox}
+
+Setting \code{min\_consensus=1.0} with \code{min\_features\_floor=10} says
+``give me ten features, but only if all models agree on them''. That conflict is
+reported as \code{consensus\_limited} with both numbers, so it is visible rather
+than silently resolved. You cannot specify both the panel size and the agreement
+level and expect both.
+
+\section{Retention targets}
+
+\code{step2\_target\_retention} and \code{step3\_target\_retention} each set the
+fraction of a step's input the step aims to keep. A target is an upper bound,
+not a promise: a step cannot retain more features than its models could
+distinguish between, and when that ceiling binds the step logs it and raises a
+\code{UserWarning} naming the target and the closest achievable value.
+
+\begin{notebox}[Neither is the main control on panel size]
+Measured across five scenarios at two seeds, \code{min\_consensus} changed the
+result in 10 of 10 cells, \code{min\_features\_floor} in 7 of 10, and
+\code{step2\_target\_retention} in 2 of 10. If a run is too aggressive or too
+conservative, reach for \code{min\_consensus} first.
+\end{notebox}
+
+\section{\texttt{select\_on\_all\_data}}
+
+The split buys one honest final number and costs whatever fraction
+\code{test\_size} names: those samples are excluded from selection on the
+strength of one seed. On the two microRNA cohorts measured, that exclusion is
+the largest single source of churn in which features come out, larger than the
+number of consensus models or the tuning budget, neither of which moved
+anything measurable.
+
+Setting \code{select\_on\_all\_data=True} lets every row select. Across five
+seeds the share of features recurring in at least four of the five panels went
+from 35.7\% to 62.5\% on GBM microRNA and 12.5\% to 52.9\% on OV, and it is the
+only one of five configurations tested whose five-seed intervals separate from
+the baseline's.
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{What changes} & \textbf{GBM microRNA} & \textbf{OV microRNA} \\
+\midrule
+Recurrent share, baseline & 35.7\% & 12.5\% \\
+Recurrent share, all rows & \textbf{62.5\%} & \textbf{52.9\%} \\
+Panel length & +49\% & +27\% \\
+Spread of the performance figure across seeds & 0.49\(\times\) & 0.19\(\times\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Two requirements and one cost:
+
+\begin{itemize}
+  \item \textbf{\code{enable\_nested\_cv=True} is required.} With nothing held
+  back there is no other honest estimate of how the panel generalises, and the
+  configuration refuses to construct without it. Nested cross-validation then
+  costs about \code{outer\_cv\_splits} further validated runs.
+  \item \textbf{\code{enable\_final\_test\_evaluation} is switched off for
+  you}, with a warning, because there is nothing left to evaluate on. Read
+  performance from \code{results["nested\_cv"]} instead. That estimate is also
+  the steadier of the two: across five seeds the single held-out AUC moved by
+  0.0205 and 0.0413 while the nested estimate of the same quantity moved by
+  0.0101 and 0.0080, landing within 0.010 of the held-out mean on both cohorts.
+  \item \textbf{Panels get longer}, by 49\% and 27\% on the two cohorts
+  measured.
+\end{itemize}
+
+\begin{notebox}[Why this is the only lever that worked]
+Four other configurations were pre-registered and measured against the same
+instability: 10 consensus models, 25 models, a fivefold tuning budget, and one
+split pinned across every seed. None moved any measure past its own five-seed
+interval on either cohort. More tuning moves nothing at all, because
+\code{quick\_tune\_iterations} tunes the models that \emph{score} a panel and
+never the ones that \emph{select} it, so the panels came back bit-identical on
+10 of 10 seeds. Raising the model count was then retested on top of this
+setting, with the split's contribution removed, and still did nothing: the best
+of six cells reached a Kuncheva index of 0.868 against 0.844 at the default.
+The churn is in which samples select, not in the models doing the selecting,
+which is why averaging never helped.
+\end{notebox}
+
+Set it because it improves the panel at no cost to accuracy, not because it
+settles the comparison against a penalised regression. Run the same way, LASSO
+and elastic net reach 0.99 to 1.00 agreement where \so{} reaches 0.81 to 0.84,
+because a convex penalised fit on a fixed design has one optimum: all of their
+seed sensitivity came from the split and little of \so{}'s does. The
+reproducibility caveat in Chapter~\ref{chap:benchmarks} stands, and is sharper
+once both sides are run the same way.
+
+\section{If you need sensitivity}
+
+\so{} is built to return few features and be right about them: mean precision
+0.970 at recall 0.730, at the default \code{algorithm="XGB"}. If missing a true
+feature costs you more than carrying a
+false one, \code{allow\_union\_rung=True} trades in the other direction, adding
+a union rung beneath the intersection ladder in Steps 2 and 3 so the ceiling
+becomes ``kept by some replicate in at least one stage''. Measured over 10
+signal-bearing scenarios at five seeds:
+
+\begin{center}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Setting} & \textbf{F1} & \textbf{Precision} & \textbf{Recall} & \textbf{Features} & \textbf{Runtime} \\
+\midrule
+default & 0.849 & 0.902 & 0.844 & 10.8 & 145 s \\
+\code{allow\_union\_rung=True} & 0.755 & 0.726 & \textbf{0.897} & 15.4 & 257 s \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Four things to know before using it.
+
+\begin{itemize}
+  \item \textbf{It is not safe with \code{algorithm="LR"} or
+  \code{algorithm="SVM"}.} The union rung asks for votes in at least one
+  stage, and under both linear models the L1 stage selects so broadly that
+  it votes unanimously for everything it was given. That one stage then
+  satisfies the union at every level, so the union ladder is flat: measured
+  on two synthetic scenarios with 10 informative features among 2000, the
+  union returned the same 582 and 639 features of 2000 at every rung from
+  unanimity down to one vote, while the intersection on the same data
+  returned 3 and 6. Turning the flag on under logistic regression took the
+  delivered panel from 3 features to 582. The table above is the default
+  \code{algorithm="XGB"}, where the intersection reaches its floor first;
+  random forests behave the same way. If you need this flag with a linear
+  model, check the delivered step for \code{consensus\_outcome='union'}
+  alongside an \code{agreement\_label} of \code{within one stage only},
+  which together mean the rung carried no cross-stage agreement and the
+  panel is not a consensus.
+  \item \textbf{Never combine it with \code{step2\_role="prefilter"}.} That
+  pairing measured precision 0.318 and F1 0.411, the worst of the four arms
+  tested. The prefilter role on its own reaches the same recall but takes nine
+  times the runtime.
+  \item \textbf{It is a loss in the sparse high-\(p\) regime}, which is the
+  regime this package targets. Precision fell from 0.752 to 0.247 at \(p=5000\)
+  with 5 informative features, and from 1.000 to 0.655 at \(p=10\,000\), the
+  latter buying no recall at all because recall was already 1.000. It paid off
+  at \(p=200\) (recall 0.62 to 0.80 at unchanged precision 1.000) and at
+  \(p=1000\) (0.80 to 0.947 for nine precision points).
+  \item \textbf{It is less disciplined about noise.} On a null control with no
+  informative features it returned 17.0 false positives against 9.4 for the
+  default.
+\end{itemize}
+
+Everything else is unchanged: the same evaluations run, the same recommendation
+is made, and the held-out test is spent the same way.
+
+%==============================================================================
+\chapter{Presets and Suggestions}
+\label{chap:presets}
+%==============================================================================
+
+Presets are classmethod builders that set a coherent group of parameters for a
+common use case. Override any of them with keyword arguments, and reach all four
+from the CLI with \code{--preset}.
+
+\begin{center}
+\begin{tabular}{@{}lrrrL{4.2cm}@{}}
+\toprule
+\textbf{Preset} & \textbf{Models} & \textbf{Tune} & \textbf{Boot} & \textbf{Intended use} \\
+\midrule
+\code{quick}    & 5  & 10 & 10  & Rapid iteration; Step 3 off \\
+\code{standard} & 10 & 25 & 50  & Most analyses, the default posture \\
+\code{thorough} & 20 & 50 & 100 & Publication-quality, runtime no object \\
+\code{omics}    & 10 & 20 & 100 & Small-\(n\)/large-\(p\), benchmark-tuned \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{lstlisting}[style=sopython]
+from SelectOmics import SelectOmicsConfig
+
+cfg = SelectOmicsConfig.standard("data.csv", "Class")
+cfg = SelectOmicsConfig.quick("data.csv", "Class", algorithm="RF", verbose=True)
+\end{lstlisting}
+
+\section{The \texttt{omics} preset}
+
+Beyond the counts above it sets \code{stability\_threshold} to 0.259 and
+\code{step3\_target\_retention} to 0.354, the surviving thresholds from a
+four-phase configuration search on synthetic omics scenarios (winning config
+\code{h\_071}). Prefer \code{standard} or \code{thorough} for large-\(n\) or
+low-dimensional data.
+
+\begin{warnbox}[These values are provisional and need re-deriving]
+The search that produced them tuned ten parameters, five of which have since
+been shown to have no effect: the four \code{*\_percentile\_range} bounds, which
+it ranked last by influence (Spearman \(r\) between \(-0.038\) and \(0.045\),
+\(p\) from 0.52 to 0.98), and \code{consensus\_threshold}. A sixth,
+\code{step4\_target\_retention}, belonged to a step that no longer exists.
+Worse, the parameter that dominates the result,
+\code{min\_features\_floor}, was fixed at its default throughout and never
+searched at all. The preset's \code{consensus\_threshold=0.442} is deliberately
+\emph{not} carried over as a \code{min\_consensus} value, since a starting point
+and a floor are different quantities. Re-run the search with
+\code{benchmarks/config\_search.py} before relying on these numbers.
+\end{warnbox}
+
+\section{Data-driven suggestions}
+
+\code{SelectOmicsConfig.suggest(data\_path, target\_column, **overrides)}
+inspects the data file (shape, missingness, class balance) and returns a starting
+configuration with a printed rationale. Use it when you are unsure which
+settings suit an unfamiliar dataset, then review and adjust.
+
+\begin{lstlisting}[style=sopython]
+import SelectOmics
+from SelectOmics import SelectOmicsConfig
+
+SelectOmics.enable_logging()   # so the rationale is printed
+cfg = SelectOmicsConfig.suggest("data.csv", "Class")
+cfg.to_yaml("my_config.yaml")  # review and edit, then from_yaml() it back
+\end{lstlisting}
+
+What it adjusts: \code{n\_consensus\_models} and \code{n\_bootstrap} scaled to
+sample size; \code{enable\_step3} disabled for \(n < 50\) or when fewer than 30
+features are present; \code{quick\_tune\_iterations} reduced to 30 for
+\(p > 10\,000\); and warnings for severe class imbalance, very small classes,
+multiclass problems, and extreme \(n/p\). If the data cannot be inspected it
+falls back to the standard defaults and logs a note. Caller overrides are
+applied last.
+
+%==============================================================================
+\chapter{Command-Line Interface}
+\label{chap:cli}
+%==============================================================================
+
+Installing the package provides a \code{selectomics} command with three
+subcommands. Global flags \code{--verbose}/\code{-v} (DEBUG logging) and
+\code{--version} apply throughout.
+
+\section{\texttt{selectomics suggest}}
+
+Inspect a dataset and print (or save) a recommended configuration.
+
+\begin{lstlisting}[style=soshell,language=bash]
+selectomics suggest data.csv --target Disease
+selectomics suggest data.csv --target Disease --output config.yaml
+selectomics suggest data.csv --target Disease --output config.yaml --set algorithm=RF
+\end{lstlisting}
+
+\section{\texttt{selectomics template}}
+
+Emit a fully commented YAML configuration template, to stdout or a file. Every
+field appears with its default, valid range, and a description.
+
+\begin{lstlisting}[style=soshell,language=bash]
+selectomics template
+selectomics template --output my_config.yaml
+\end{lstlisting}
+
+\section{\texttt{selectomics run}}
+
+Execute the pipeline. Provide a data file and target, optionally with a preset,
+or point at a saved configuration file.
+
+\begin{lstlisting}[style=soshell,language=bash]
+# From a preset, overriding the output directory
+selectomics run data.csv --target Disease --preset omics --output results/
+
+# Override individual fields with repeatable --set
+selectomics run data.csv --target Disease --set n_consensus_models=5 \
+                                          --set min_consensus=0.8 \
+                                          --set enable_step3=false
+
+# From a saved config file, resuming an interrupted run
+selectomics run --config my_config.yaml --resume
+\end{lstlisting}
+
+\begin{center}
+\begin{tabular}{@{}lL{9.0cm}@{}}
+\toprule
+\textbf{Argument} & \textbf{Meaning} \\
+\midrule
+\code{data} & Input file (required unless \code{--config} is given). \\
+\code{--target}/\code{-t} & Target column (required unless \code{--config}). \\
+\code{--preset}/\code{-p} & quick, standard (default), thorough, or omics. \\
+\code{--config}/\code{-c} & YAML or JSON config file; overrides \code{--preset}. \\
+\code{--output}/\code{-o} & Override the output directory. \\
+\code{--resume} & Resume from an existing checkpoint. \\
+\code{--set KEY=VALUE} & Override any field; repeatable; bool/int/float auto-typed. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+On completion the command saves results and prints the selected feature count,
+the recommended panel, the output directory, and the held-out test AUC. It
+returns exit code 0 on success and 1 on a user error it reports itself, such as
+a missing data file, an unreadable config, or a target column that is not in
+the data. An argument the parser rejects outright, such as an unknown
+\code{--preset}, exits 2, which is argparse's convention for a usage error.

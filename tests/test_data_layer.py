@@ -194,6 +194,30 @@ def test_handle_nans_never_imputes():
 # create_train_test_split
 # ---------------------------------------------------------------------------
 
+def test_select_on_all_data_holds_nothing_back(frame):
+    """
+    Every row selects. The test frame is empty rather than absent, because
+    each selection step subsets it alongside the training matrix, and y_test
+    is None, the state _adopt_split already documents.
+    """
+    X, y, *_ = prepare_data(frame, "Class")
+    cfg = SelectOmicsConfig(data_path="u.csv", target_column="Class",
+                            select_on_all_data=True, enable_nested_cv=True,
+                            enable_final_test_evaluation=False)
+    X_train, X_test, y_train, y_test, *_ = create_train_test_split(X, y, cfg)
+
+    assert len(X_train) == len(X)
+    assert X_test.empty
+    assert list(X_test.columns) == list(X.columns)
+    assert y_test is None
+    assert len(y_train) == len(y)
+    # test_size is ignored, not applied: a different one changes nothing.
+    cfg2 = SelectOmicsConfig(data_path="u.csv", target_column="Class",
+                             select_on_all_data=True, enable_nested_cv=True,
+                             enable_final_test_evaluation=False, test_size=0.5)
+    assert len(create_train_test_split(X, y, cfg2)[0]) == len(X)
+
+
 def test_split_is_stratified_and_reproducible(frame):
     X, y, *_ = prepare_data(frame, "Class")
     cfg = SelectOmicsConfig(data_path="u.csv", target_column="Class",

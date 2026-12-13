@@ -1,0 +1,734 @@
+%==============================================================================
+%  SelectOmics User Guide
+%  Comprehensive user guide for the SelectOmics feature-selection package.
+%  Compile with: latexmk -pdf SelectOmics_User_Guide.tex
+%  (or: pdflatex twice, to resolve the table of contents and references)
+%==============================================================================
+\documentclass[11pt,a4paper]{report}
+
+% ---- Encoding and fonts -------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+% Latin Modern's typewriter font carries the -- ligature, so every
+% command-line flag set in \code{} rendered as a single en dash: the
+% guide was telling readers to type a character that is not a hyphen
+% and will not work if copied out of the PDF. Disable hyphen
+% ligatures in the tt family only, so the page ranges in the
+% bibliography keep their en dashes.
+\DisableLigatures[-]{family=tt*}
+\usepackage[htt]{hyphenat}   % permit hyphenation of \texttt long identifiers
+\setlength{\emergencystretch}{2em}
+
+% ---- Layout -------------------------------------------------------------------
+\usepackage[a4paper,margin=2.5cm,headheight=14pt]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+% ---- Colour palette (viridis-inspired) ---------------------------------------
+\usepackage{xcolor}
+\definecolor{viridisPurple}{HTML}{440154}
+\definecolor{viridisBlue}{HTML}{31688E}
+\definecolor{viridisTeal}{HTML}{21908C}
+\definecolor{viridisGreen}{HTML}{35B779}
+\definecolor{viridisYellow}{HTML}{FDE725}
+\definecolor{codebg}{HTML}{F4F4F2}
+\definecolor{codeframe}{HTML}{D0D0CE}
+\definecolor{linkcol}{HTML}{31688E}
+
+% ---- Graphics and tables ------------------------------------------------------
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{caption}
+\captionsetup{font=small,labelfont={bf,color=viridisPurple}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% ---- Maths --------------------------------------------------------------------
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+% ---- Lists --------------------------------------------------------------------
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=3pt}
+
+% ---- Code listings ------------------------------------------------------------
+\usepackage{listings}
+\lstdefinestyle{soshell}{
+  backgroundcolor=\color{codebg},
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{codeframe},
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=8pt,
+  xrightmargin=4pt,
+  aboveskip=8pt,
+  belowskip=8pt,
+}
+\lstdefinestyle{sopython}{
+  style=soshell,
+  language=Python,
+  keywordstyle=\color{viridisPurple}\bfseries,
+  commentstyle=\color{viridisTeal}\itshape,
+  stringstyle=\color{viridisGreen},
+  emph={SelectOmicsPipeline,SelectOmicsConfig,FeatureSetValidator},
+  emphstyle=\color{viridisBlue}\bfseries,
+}
+\lstset{style=soshell}
+
+% ---- Headers and footers ------------------------------------------------------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small\itshape SelectOmics User Guide}
+\fancyhead[R]{\small\itshape\leftmark}
+\fancyfoot[C]{\thepage}
+
+% ---- Section styling ----------------------------------------------------------
+\usepackage{titlesec}
+\titleformat{\chapter}[hang]
+  {\normalfont\Huge\bfseries\color{viridisPurple}}
+  {}{0pt}{}
+\titlespacing*{\chapter}{0pt}{6pt}{22pt}
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{viridisBlue}}{\thesection}{1em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{viridisTeal}}{\thesubsection}{1em}{}
+
+% ---- Callout box --------------------------------------------------------------
+\usepackage[most]{tcolorbox}
+\newtcolorbox{notebox}[1][Note]{
+  colback=viridisTeal!6,colframe=viridisTeal,
+  fonttitle=\bfseries,title={#1},
+  boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+\newtcolorbox{warnbox}[1][Caution]{
+  colback=viridisYellow!14,colframe=viridisPurple!70,
+  fonttitle=\bfseries,title={#1},
+  boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+
+% ---- Hyperlinks ---------------------------------------------------------------
+\usepackage[colorlinks=true,linkcolor=linkcol,urlcolor=linkcol,citecolor=linkcol]{hyperref}
+
+% ---- Convenience macros -------------------------------------------------------
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\so}{\textsc{SelectOmics}}
+
+%==============================================================================
+\begin{document}
+
+% ---- Title page ---------------------------------------------------------------
+\begin{titlepage}
+\centering
+\vspace*{2.5cm}
+{\color{viridisPurple}\Huge\bfseries SelectOmics\par}
+\vspace{0.4cm}
+{\color{viridisBlue}\LARGE User Guide\par}
+\vspace{1.0cm}
+{\large A reproducible, leakage-proof feature selector for\\
+small-\(n\), large-\(p\) classification\par}
+\vspace{2.0cm}
+\begin{tcolorbox}[colback=viridisTeal!6,colframe=viridisTeal,width=0.86\textwidth,
+  halign=center,boxrule=0.8pt,arc=3pt]
+\large
+Reference \(\;\to\;\) Cleaning \(\;\to\;\) Regularisation \(\;\to\;\) Wrappers\\[4pt]
+\normalsize followed by a mandatory pipeline evaluation that\\
+recommends which step's panel to use
+\end{tcolorbox}
+\vfill
+{\large Package version 0.7.1, pre-release\par}
+\vspace{0.3cm}
+{\large Amanda S. Barnard\par}
+\vspace{0.3cm}
+{\normalsize \today\par}
+\end{titlepage}
+
+% ---- Front matter -------------------------------------------------------------
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\pagenumbering{arabic}
+
+%==============================================================================
+\chapter{Introduction}
+%==============================================================================
+
+\so{} is a Python package that reduces thousands of molecular features to a
+small, biologically interpretable subset while preserving predictive
+performance. It is built for the regime that characterises most omics
+experiments: the number of measured features \(p\) far exceeds the number of
+samples \(n\), and both interpretability and reproducibility matter as much as
+raw accuracy.
+
+The design goal is narrower than "fewer features". It is to find the
+\emph{right} features, and to be able to say how strongly the evidence supports
+them. A LASSO fit returns a short list too; on the benchmark suite it returns
+38 features of which about half are real. \so{} returns 8 of which almost all
+are real (precision 0.970 against 0.501, at the default classifier), and
+reports the level of model agreement that panel holds at.
+
+\section{The problem \so{} solves}
+
+High-throughput omics assays (transcriptomics, methylation, copy-number,
+microRNA, proteomics) routinely produce feature matrices with hundreds to tens
+of thousands of columns but only tens to low hundreds of rows. In this
+small-\(n\), large-\(p\) setting, classifiers overfit easily, individual feature
+rankings are unstable, and a feature set selected from one train/test split
+often fails to reproduce on another. \so{} addresses this through four design
+commitments:
+
+\begin{itemize}
+  \item \textbf{Progressive, multi-criterion reduction.} Rather than trusting a
+  single selection method, \so{} applies three conceptually distinct selection
+  stages in sequence. Each stage removes features that fail a different,
+  increasingly sophisticated criterion, so a feature must be defensible from
+  several independent points of view to survive.
+  \item \textbf{Consensus over replicates.} Within each stage, the decision to
+  keep or drop a feature is not made by one model fit. It is made by a vote
+  across many independently seeded models trained on bootstrap-resampled data.
+  \item \textbf{Agreement is reported, not requested.} Every step begins by
+  demanding unanimity and relaxes only as far as it must to reach the feature
+  floor. What it reports is the strongest level of agreement at which your
+  panel actually holds.
+  \item \textbf{Nothing is scored on data that chose it.} The test split is
+  removed before any selection runs and is touched exactly once, at the end, on
+  the recommended panel. Selection, validation, and the recommendation all live
+  inside the training split.
+\end{itemize}
+
+\section{The pipeline at a glance}
+
+A reference evaluation fixes the performance baseline, three selection stages
+run in order, and a mandatory pipeline evaluation decides which of their outputs
+to deliver:
+
+\begin{enumerate}
+  \item \textbf{Step 0, Reference.} No selection. A single tuned model is
+  cross-validated on the full feature set, producing the baseline AUC, its
+  per-fold distribution, and a box plot every later step is compared against.
+  \item \textbf{Step 1, Data cleaning.} Removes constant, low-variance, and
+  redundant features, by consensus between a variance filter and a correlation
+  filter.
+  \item \textbf{Step 2, Regularisation.} Runs parallel L1-style and L2-style
+  regularised models and keeps features that both penalties agree are
+  informative.
+  \item \textbf{Step 3, Wrappers.} Intersects recursive feature elimination with
+  cross-validation (RFECV) and stability selection.
+  \item \textbf{Pipeline evaluation (mandatory).} Every step's panel is
+  re-validated under three independent resampling protocols, and one of them is
+  \emph{recommended} for downstream use.
+  \item \textbf{Feature profile evaluation (optional).} Per-step comparisons
+  against the Step 0 reference, provenance, and diagnostic figures.
+  \item \textbf{Model evaluation (optional).} The selected algorithm, refit on
+  the recommended panel alone, scored on the held-out test set, which no
+  selection step, evaluation, or training pass has seen.
+\end{enumerate}
+
+\begin{notebox}[The step you asked for is not always the step you get]
+The pipeline evaluation can recommend an \emph{earlier} step than the last one
+that ran, and on real data it does. On the bundled ovarian microRNA example,
+Step 3 cuts Step 2's 115 features to 10 and the recommendation keeps the 115.
+This is the reason to enable every step rather than stopping early: a step that
+prunes past the point where it helps costs you nothing, because the evaluation
+catches it. Retrieve the delivered panel with
+\code{get\_recommended\_features()}.
+\end{notebox}
+
+\begin{notebox}[What makes a feature ``survive'']
+At every stage the guiding principle is agreement. Two independent criteria must
+concur, and a consensus of independently seeded models must vote to keep the
+feature. This is what gives \so{} its stability relative to single-method
+selection.
+\end{notebox}
+
+\section{Supported algorithms}
+
+Four classifiers are supported throughout the pipeline, selected with the
+\code{algorithm} option:
+
+\begin{center}
+\begin{tabular}{@{}llL{7.2cm}@{}}
+\toprule
+\textbf{Key} & \textbf{Model} & \textbf{Primary strength} \\
+\midrule
+\code{LR}  & Logistic Regression        & Interpretable linear boundary; fast \\
+\code{XGB} & XGBoost gradient boosting  & Non-linearity; native handling of missing values (default) \\
+\code{RF}  & Random Forest              & Non-parametric; captures feature interactions \\
+\code{SVM} & Support Vector Machine (RBF) & Effective in high-dimensional, low-sample settings \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\code{XGB} is the default. If the input contains missing values and the
+configured algorithm is \code{LR} or \code{SVM}, the algorithm is automatically
+switched to \code{XGB}, because XGBoost handles missing entries natively without
+imputation. \code{RF} is left unchanged for the same reason.
+
+\begin{notebox}[The same data, run several ways]
+No part of the architecture is specific to one learner, but the measured
+results are not interchangeable. Re-running the same configuration with a
+different \code{algorithm} is a legitimate and cheap robustness check: features
+that survive under both a linear and a tree model carry a stronger claim than
+features that survive under one. Expect the reported agreement level to differ
+between algorithms, for the reason given in Chapter~\ref{chap:concepts}, and
+expect the balance of precision against recall to differ too. \code{XGB},
+\code{RF} and \code{LR} all beat every comparator on the benchmark;
+\code{SVM} does not, and is not recommended.
+Chapter~\ref{chap:benchmarks} has the measurement.
+\end{notebox}
+
+\section{Is it right for your data?}
+\label{sec:fit}
+
+Use \so{} when a short, defensible panel is the deliverable. Measured on a
+pre-registered synthetic benchmark and on real TCGA data, against LASSO,
+ElasticNet, RFECV, SHAP, RF importance and permutation importance at their
+library defaults (Chapter~\ref{chap:benchmarks}):
+
+\begin{itemize}
+  \item \textbf{Precision 0.970}, at the default \code{algorithm="XGB"},
+  against 0.501 for LASSO, 0.555 for SHAP and 0.232 for ElasticNet. When it
+  returns a feature, that feature is almost always real. This is the most
+  classifier-dependent figure in the list: \code{"RF"} reaches a higher F1 by
+  the opposite route, precision 0.748 at recall 0.967 on a longer panel.
+  \item \textbf{It does not invent signal.} On a null control with no
+  informative features at all, it returns 5.8 false positives. LASSO returns
+  53.6, ElasticNet 180.
+  \item \textbf{The lead grows with \(p\)}, which is the regime it is built
+  for: F1 0.915 at \(p \ge 5000\), against 0.553 for the next-best method.
+  \item \textbf{On real data it concedes almost nothing.} 18 features from
+  34\,021 on TCGA lower-grade glioma, at AUC 0.9885 against the best method's
+  0.9891: a panel 31 times shorter than LASSO's for 0.0006 AUC.
+\end{itemize}
+
+Every figure in that list is measured at the default classifier, gradient
+boosting. Three of the four supported classifiers clear every comparator, but
+the precision is the default's own, and \code{"SVM"} is not recommended on the
+strength of the same run. Chapter~\ref{chap:benchmarks} has the four-way
+comparison.
+
+\begin{warnbox}[Do not use it when]
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Sensitivity is the objective.} Recall is 0.730 against LASSO's
+  0.893. It will miss true features. \code{allow\_union\_rung=True} buys
+  recall back and pays for it in precision (Chapter~\ref{chap:params}).
+  \item \textbf{Runtime is binding.} About 100 s per trial against seconds for
+  LASSO, and close to two hours per cross-validation fold on 34\,000 features.
+  \item \textbf{\(n\) is large and the signal dense.} There a default
+  ElasticNet beats it.
+\end{itemize}
+\end{warnbox}
+
+Nor should you expect it to be the most stable method on real data. It leads on
+stability on synthetic data, but on real TCGA data ElasticNet and LASSO return
+more consistent panels on every layer measured. The advantage that survives
+contact with real data is parsimony, not stability.
+
+\section{Who this guide is for}
+
+This guide is written for researchers and analysts applying \so{} to real
+datasets. It covers installation, a quick start, the theory and implementation
+of every stage, the recommendation logic, the full configuration reference, the
+command-line interface, the output files, the diagnostic figures, the benchmark
+results, and advanced workflows such as checkpoint/resume and nested
+cross-validation. No prior knowledge of the package internals is assumed, but
+familiarity with supervised classification and cross-validation is helpful.
+
+Three companion documents go further in specific directions: the Methods Guide
+(\code{docs/METHODS\_GUIDE.md}) gives the algorithmic detail behind each step,
+the Interpretation Guide (\code{docs/INTERPRETATION\_GUIDE.md}) reads every
+output file and figure panel line by line, and the benchmark report
+(\code{benchmarks/BENCHMARKS.md}) carries the measurements this guide quotes.
+
+%==============================================================================
+\chapter{Installation}
+%==============================================================================
+
+\section{Requirements}
+
+\so{} requires Python 3.9 or newer, and is tested on 3.9 through 3.13. Its core
+runtime dependencies are installed automatically:
+
+\begin{center}
+\begin{tabular}{@{}llL{6.2cm}@{}}
+\toprule
+\textbf{Package} & \textbf{Minimum} & \textbf{Why that floor} \\
+\midrule
+numpy         & 1.24 & \\
+pandas        & 1.5  & \\
+scikit-learn  & 1.4  & First release whose Random Forest accepts NaN inputs \\
+scipy         & 1.9  & \\
+xgboost       & 2.0  & Introduced the \code{device=} argument used throughout \\
+matplotlib    & 3.6  & \\
+openpyxl      & 3.0  & Excel input and output \\
+pyarrow       & 8.0  & Parquet and Feather input and output \\
+pyyaml        & 6.0  & YAML configs, which the CLI advertises \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Installing}
+
+\so{} is a pre-release, published on PyPI as the beta \code{0.7.1b1}:
+
+\begin{lstlisting}[style=soshell,language=bash]
+pip install --pre SelectOmics
+\end{lstlisting}
+
+\code{--pre} is what allows pip to install a pre-release. Without it pip
+takes the newest final release, and there is not one yet. The same code
+installs from GitHub:
+
+\begin{lstlisting}[style=soshell,language=bash]
+pip install git+https://github.com/amaxiom/SelectOmics.git
+\end{lstlisting}
+
+To run the examples or the test suite, work from a clone instead, as an
+editable development install:
+
+\begin{lstlisting}[style=soshell,language=bash]
+git clone https://github.com/amaxiom/SelectOmics.git
+cd SelectOmics
+pip install -e ".[dev,viz]"
+\end{lstlisting}
+
+The examples are Jupyter notebooks that download their data on first run, so
+they also need Jupyter and a network connection. The package itself needs
+neither.
+
+\section{Optional dependency groups}
+
+Three optional extras add capabilities that are not needed for the core
+pipeline:
+
+\begin{center}
+\begin{tabular}{@{}lL{4.2cm}L{6.4cm}@{}}
+\toprule
+\textbf{Group} & \textbf{Adds} & \textbf{When you need it} \\
+\midrule
+\code{[viz]} & seaborn \(\ge\) 0.11 & Enhanced confusion-matrix heatmaps. Without it the confusion matrix falls back to a plain \code{imshow}. \\
+\code{[io]}  & tables \(\ge\) 3.7, fastparquet \(\ge\) 0.8 & Required for HDF5 I/O. Parquet already works through \code{pyarrow}. \\
+\code{[dev]} & pytest \(\ge\) 7, pytest-cov \(\ge\) 4 & Running the test suite. Not needed for analysis. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{lstlisting}[style=soshell,language=bash]
+pip install "SelectOmics[viz] @ git+https://github.com/amaxiom/SelectOmics.git"
+pip install -e ".[viz,io]"          # from a clone, groups combined
+\end{lstlisting}
+
+\begin{notebox}[GPU acceleration]
+If a CUDA-capable GPU and \code{xgboost} 2.0 or newer are present, \so{} detects
+the GPU and passes \code{device='cuda'} to XGBoost automatically. Detection is a
+safe probe: if it fails for any reason the pipeline falls back to CPU silently.
+Set \code{use\_gpu=False} to disable the probe. Note that this is the one
+setting that trades reproducibility for speed, because the CUDA implementation
+finds splits differently; leave it off for runs you intend to compare against
+CPU-generated numbers.
+\end{notebox}
+
+%==============================================================================
+\chapter{Quick Start}
+%==============================================================================
+
+\section{Minimal Python example}
+
+The pipeline is driven by a plain dictionary of options passed to
+\code{SelectOmicsPipeline}. Only \code{data\_path} and \code{target\_column} are
+required.
+
+\begin{lstlisting}[style=sopython]
+import SelectOmics as selectomics
+
+# Activate logging so you can see pipeline progress (optional).
+selectomics.enable_logging()
+
+config = {
+    "data_path":     "data/omics.csv",
+    "target_column": "Class",
+}
+
+pipeline = selectomics.SelectOmicsPipeline(config)
+
+# All three selection steps, the pipeline evaluation, and the held-out test.
+results = pipeline.run()
+
+# The panel the evaluation recommends. Usually the last step's, and an
+# earlier step's when a later one pruned past the point where it helped.
+features = pipeline.get_recommended_features()
+print(f"Recommended {len(features)} features.")
+
+# The last step's panel, whatever the evaluation said.
+last_step = pipeline.get_selected_features()
+
+# Persist config, both feature lists, tables, metrics, and figures.
+pipeline.save_results()
+\end{lstlisting}
+
+\begin{warnbox}[Use \code{get\_recommended\_features()}]
+\code{get\_selected\_features()} returns whichever step ran last. That is the
+right answer most of the time and the wrong answer exactly when it matters,
+because a step that over-pruned still ran last. Unless you specifically want a
+named step's output, ask for the recommended panel.
+\end{warnbox}
+
+\section{Starting from a preset}
+
+Instead of hand-setting parameters, start from a preset builder and override
+only what you need.
+
+\begin{lstlisting}[style=sopython]
+from SelectOmics import SelectOmicsConfig
+
+cfg = SelectOmicsConfig.standard("data/omics.csv", "Class")
+cfg = SelectOmicsConfig.quick("data/omics.csv", "Class", algorithm="RF")
+
+pipeline = selectomics.SelectOmicsPipeline(cfg)
+results = pipeline.run()
+\end{lstlisting}
+
+If you are unsure which settings suit an unfamiliar dataset, ask the package:
+
+\begin{lstlisting}[style=sopython]
+cfg = SelectOmicsConfig.suggest("data/omics.csv", "Class")
+\end{lstlisting}
+
+\code{suggest} reads the file, measures shape, missingness and class balance,
+sets defaults to match, and logs its reasoning (Chapter~\ref{chap:presets}).
+
+\section{Minimal command-line example}
+
+The same run can be launched from a terminal via the \code{selectomics} command
+installed with the package:
+
+\begin{lstlisting}[style=soshell,language=bash]
+selectomics run data/omics.csv --target Class --preset standard --output results/
+\end{lstlisting}
+
+\section{What you get back}
+
+A completed run produces, in \code{output\_dir}: the last step's feature list,
+the recommended feature list, a per-step summary of feature counts and
+cross-validation AUC, the multi-protocol validation comparison with its
+recommendation, the full set of held-out test metrics, per-feature provenance
+across the selection stages, and a collection of diagnostic figures. These are
+described in full in Chapter~\ref{chap:outputs}.
+
+%==============================================================================
+\chapter{Conceptual Overview}
+\label{chap:concepts}
+%==============================================================================
+
+\section{Pipeline architecture}
+
+\so{} is organised as a linear sequence of stages that operate on a shrinking
+feature matrix. The training data is split off once at the start; the held-out
+test set is never touched by any selection stage, by the validation, or by the
+recommendation.
+
+\begin{center}
+\begin{tabular}{@{}c@{}}
+\fbox{\begin{minipage}{0.86\textwidth}\centering
+\ttfamily
+X\_train (all features)\\
+$\downarrow$\\
+\textbf{Step 0} Reference evaluation (baseline AUC; no selection)\\
+$\downarrow$\\
+\textbf{Step 1} Data cleaning (constant / variance / correlation)\\
+$\downarrow$\\
+\textbf{Step 2} Regularisation (parallel L1 and L2 passes)\\
+$\downarrow$\\
+\textbf{Step 3} Wrappers (RFECV $\cap$ stability selection)\\
+$\downarrow$\\
+\textbf{Pipeline evaluation} every step revalidated, one recommended\\
+$\downarrow$\\
+Recommended panel $\to$ held-out test evaluation
+\end{minipage}}
+\end{tabular}
+\end{center}
+
+Several architectural choices are shared by every stage:
+
+\begin{itemize}
+  \item \textbf{A single shared cross-validation splitter.} One
+  \code{StratifiedKFold} object is created in \code{load\_data} and reused by
+  every step, so fold assignments are identical across all evaluations and
+  comparisons are apples-to-apples.
+  \item \textbf{One tuning pass.} The active algorithm is tuned once, before
+  Step 0, by a randomised hyperparameter search. The tuned settings are then
+  locked and reused (with only the random seed varying) to build the consensus
+  models in every stage.
+  \item \textbf{An explicit reference baseline.} Step 0 computes a single-model
+  cross-validated AUC on the full feature set. This number is cached and passed
+  to every later stage so that each stage can report whether reduction has
+  helped, hurt, or left performance unchanged.
+  \item \textbf{Pass-through when disabled.} Any of Steps 1 to 3 can be switched
+  off. A disabled step passes its input matrix and the reference baseline
+  through unchanged, and the recommendation attributes it correctly rather than
+  crediting it with the reference score.
+\end{itemize}
+
+\section{The consensus philosophy}
+
+The defining feature of \so{} is that no single model fit decides anything. Two
+ideas combine to produce stable selections.
+
+\subsection{Bootstrap replicate models}
+
+Within a selection stage, \(m\) models (\code{n\_consensus\_models}) are built
+from the tuned pipeline, differing only in random seed. When these models are
+evaluated, each fold's training split is bootstrap-resampled (sampled with
+replacement, preserving class balance) with a unique per-(model, fold) seed. The
+held-out fold is never resampled. This injects genuine diversity: each replicate
+sees a slightly different view of the data, so features that only look important
+on one particular arrangement of the data do not survive.
+
+\subsection{Graduated relaxation from unanimity}
+
+Steps 2 and 3 each pair two independent stages and intersect them: a feature
+survives when \emph{every} stage agrees, and a stage agrees when at least
+\code{required} of its \(m\) replicates voted for it.
+
+\code{required} \emph{always starts at \(m\)}, unanimity, and is lowered one
+vote at a time until the intersection yields \code{min\_features\_floor}
+features, stopping early if the next rung would fall below
+\code{min\_consensus}. Three consequences are worth stating plainly.
+
+\begin{itemize}
+  \item \textbf{The panel size is the input; the agreement level is the output.}
+  They trade against each other and the data decides where the trade lands, so
+  you specify one and observe the other. This is why there is no parameter for
+  ``how conservative should the pipeline be''.
+  \item \textbf{\code{votes\_required} is the strongest level your panel holds
+  at.} Because the descent always begins at unanimity, the reported level is a
+  property of the data rather than of a setting.
+  \item \textbf{The floor is capped at what the votes support.} The most an
+  intersection can return is what survives a single vote in every stage. Asking
+  for more would guarantee padding with features no model selected, so the
+  request is capped at that ceiling and the capping is logged.
+\end{itemize}
+
+Relaxing gradually rather than falling from intersection straight to union
+preserves information. With two stages, a union \emph{is} the vote requirement
+at its floor, so a direct fallback jumps from the strictest setting to the
+loosest in one move and discards every level between. At \(m = 10\) there are
+ten rungs; that scheme used two.
+
+\begin{notebox}[Keeping by consensus and dropping by consensus are one rule]
+A fair objection to this design is that the vote admits features where LASSO
+and elastic net remove them, and that a rule phrased as ``drop only when the
+replicates agree to drop'' would not discard useful ones. Across replicates
+there is nothing to choose between the two: every feature has
+\(\text{votes kept} + \text{votes dropped} = m\), so ``kept by at least
+\code{required} of \(m\)'' and ``not dropped by more than \(m -
+\code{required}\) of \(m\)'' are the same set at every rung. The harness
+constructs both framings at every rung of every seed and raises if they ever
+differ; it has run 100 such checks without firing. Because the descent already
+walks \code{required} from \(m\) down to 1, the whole drop-side ladder is
+reachable from the keep side.
+
+Replacing the \emph{intersection} with a union, so a feature is dropped only
+when both stages fall short, is a real alternative and was measured. Paired by
+panel size it loses three of four cells on one synthetic scenario and wins two
+of four on another, with its worst cell 0.136 of F1 behind: a steeper rule
+rather than a better one, which is why the union stays a rescue rung.
+\code{benchmarks/CONSENSUS\_RULE\_POLARITY.md} is the record.
+
+The same measurement found that the vote threshold is not what loses true
+features. At unanimity the intersection already holds 66\% and 84\% of the
+planted features at perfect precision, and relaxing all the way to one vote
+recovers the rest for 0.441 and 0.826 of precision. Which rung the descent
+stops on is decided by \code{min\_consensus} before the feature floor gets a
+say on narrow data, which Chapter~\ref{chap:params} quantifies.
+\end{notebox}
+
+\subsection{Reading the agreement your panel achieved}
+
+Every step returns \code{votes\_required}, \code{agreement}
+(\(=\code{votes\_required}/m\)), \code{agreement\_label}, and
+\code{consensus\_outcome}.
+
+\begin{center}
+\begin{tabular}{@{}llL{6.8cm}@{}}
+\toprule
+\textbf{Achieved} & \textbf{Label} & \textbf{How to read it} \\
+\midrule
+100\%          & \code{unanimous} & every model agreed on every feature \\
+80 to 99\%     & \code{strong}    & a solid claim \\
+60 to 79\%     & \code{moderate}  & defensible, worth stating alongside the panel \\
+40 to 59\%     & \code{weak}      & the models disagree substantially \\
+below 40\%     & \code{minimal}   & the panel size was reached by relaxing almost all the way \\
+fallback       & \code{none (ranked, not agreed)} & no consensus existed; features ranked by importance only \\
+union rung     & \code{within one stage only} & the panel came from the union rung, so the fraction is agreement inside ONE stage and not between them \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{lstlisting}[style=sopython]
+step2 = pipeline.results["step2"]
+print(f"{step2['n_features_out']} features at "
+      f"{step2['votes_required']}/{step2['n_models']} agreement "
+      f"({step2['agreement_label']})")
+\end{lstlisting}
+
+\begin{notebox}[Expect this to vary by algorithm]
+On the same data at 5 models, Random Forest typically settles at \code{strong}
+while XGBoost and SVM reach only \code{minimal}, because RF gives non-zero
+importance to far more features (247 to 696 against XGBoost's roughly 22) and so
+has a much wider pool to agree about. A \code{minimal} label is not necessarily
+a bad result, but it is a weaker claim, and it belongs in any write-up alongside
+the feature list.
+\end{notebox}
+
+\subsection{The terminal fallback}
+
+Rank-averaging is reachable only when no feature was selected by any replicate
+in every stage, so there is no consensus evidence to aggregate at all. It ranks
+within the union of features that received a vote somewhere, stepping outside
+that pool only if it cannot fill the request. Firing this fallback earlier was
+measured and rejected: at equal panel size, voting matched or beat ranking at
+every agreement level from 0.1 to 1.0.
+
+\section{Seed offset strategy}
+
+Reproducibility is exact. Every stochastic operation is derived from the single
+\code{random\_seed}. To guarantee that models in different stages never
+accidentally share a seed, each stage uses a distinct seed spacing:
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Context} & \textbf{Seed formula} \\
+\midrule
+Step 1 consensus evaluation & \code{base + i*100} \\
+Step 2 L1 voting            & \code{base + i*200} \\
+Step 2 L2 voting            & \code{base + i*200 + 100} \\
+Steps 2/3 consensus evaluation & \code{base + i*100} \\
+Step 3 RFECV                & \code{base + i*400} \\
+Step 3 stability subsample  & \code{base + i*500} \\
+Step 3 stability model      & \code{base + (i mod m)*400 + 500} \\
+Consensus factory           & \code{base + i*100} \\
+Bootstrap (per fold)        & \code{model\_seed + fold*1000} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Given the same \code{random\_seed}, every model in every step receives the same
+seed on every run, and no global NumPy random state is modified.
+
+\input{part2_data_steps012}
+\input{part3_step3_models_metrics}
+\input{part4_validation_viz}
+\input{part5_config_cli}
+\input{part6_outputs_advanced_refs}

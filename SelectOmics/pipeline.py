@@ -45,6 +45,7 @@ from .data.preprocessing import (
     make_cv_splitter,
     prepare_data,
 )
+from .evaluation.intervals import format_ci, interval_from_scores
 from .evaluation.metrics import (
     _safe_roc_auc,
     build_comprehensive_metrics,
@@ -612,7 +613,8 @@ class SelectOmicsPipeline:
             try:
                 self._recommendation = build_recommendation(
                     comparison_df, step_data, self._X_test,
-                    holdout_scores=self._holdout_ranking)
+                    holdout_scores=self._holdout_ranking,
+                    parsimony_budget=self.config.parsimony_auc_budget)
             except Exception as exc:
                 # Advisory: a run that produced panels is still usable without
                 # a verdict, so this must not take the run down.
@@ -633,6 +635,22 @@ class SelectOmicsPipeline:
             # only thing the user sees.
             if self._recommendation.get('selection_optimism_suspected'):
                 logger.warning("  %s", self._recommendation['reason'])
+            elif self._recommendation.get('close_call'):
+                # Not an error and not optimism: the panel is usable, but its
+                # SIZE was decided by a margin the rule treats as noise, so a
+                # caller must not read it as settled.
+                _ce = self._recommendation.get('closest_excluded') or {}
+                logger.warning(
+                    "  Close call on the step choice: %s (%d features) held by "
+                    "%.4f of a %.4f tolerance%s. Re-run with another "
+                    "random_seed before committing to this panel size.",
+                    self._recommendation['step_id'],
+                    self._recommendation['n_features'],
+                    self._recommendation['decision_slack'],
+                    self._recommendation['decision_tolerance'],
+                    (f"; {_ce['step_id']} with {_ce['n_features']} features "
+                     f"missed by {_ce['shortfall']:.4f}") if _ce else "",
+                )
         else:
             logger.info(
                 "  No recommendation could be built: the validation results "
@@ -889,6 +907,10 @@ class SelectOmicsPipeline:
                 'enable_final_test_evaluation': False,
                 'enable_nested_cv': False,
                 'enable_holdout_ranking': False,
+                # _adopt_split supplies the split, so the flag has
+                # nothing to act on; inherited it would collide with
+                # enable_nested_cv False above and refuse to construct.
+                'select_on_all_data': False,
             })
             inner = SelectOmicsPipeline(inner_config)
             # y_ho is withheld: the inner run needs the held-out features to
@@ -928,10 +950,17 @@ class SelectOmicsPipeline:
         for step_name, values in scores.items():
             v = np.asarray(values, dtype=float)
             ok = int(np.isfinite(v).sum())
+            # Normal approximation over the folds, same basis as the CV
+            # interval in validation.py, and optimistic for the same reason:
+            # the folds come from one training split and share rows.
+            _ci = interval_from_scores(
+                [x for x in v.tolist() if x == x], 'normal')
             rows.append({
                 'step':               step_name,
                 'holdout_auc':        float(np.nanmean(v)) if ok else float('nan'),
                 'holdout_std':        float(np.nanstd(v, ddof=1)) if ok > 1 else 0.0,
+                'holdout_ci_lower':   _ci['ci_lower'],
+                'holdout_ci_upper':   _ci['ci_upper'],
                 'holdout_folds':      ok,
                 'holdout_n_features': float(np.mean(sizes[step_name])),
             })
@@ -939,8 +968,10 @@ class SelectOmicsPipeline:
 
         for step_name, row in ranking.iterrows():
             logger.info(
-                "    %-26s held-out AUC %.4f +/- %.4f (%.0f features)",
-                step_name, row['holdout_auc'], row['holdout_std'],
+                "    %-26s held-out AUC %s (%.0f features)",
+                step_name,
+                format_ci(row['holdout_auc'], row.get('holdout_ci_lower'),
+                          row.get('holdout_ci_upper')),
                 row['holdout_n_features'],
             )
         return ranking
@@ -1043,6 +1074,11 @@ class SelectOmicsPipeline:
                 'verbose': False,
                 'enable_final_test_evaluation': False,
                 'enable_nested_cv': False,
+                # Each outer fold holds rows back by construction, so
+                # the flag has nothing to act on here, and inherited it
+                # would collide with enable_nested_cv False above and
+                # refuse to construct.
+                'select_on_all_data': False,
             })
             inner = SelectOmicsPipeline(inner_config)
             inner._adopt_split(
@@ -1713,7 +1749,22 @@ class SelectOmicsPipeline:
             agreement_label=agreement_label,
             original_n_features=self._original_n_features,
             final_n_features=X_train_final.shape[1],
+            ci_n_bootstrap=self.config.metric_ci_bootstrap,
+            ci_seed=self.config.random_seed,
         )
+
+        # The headline number, with the interval that says how far to trust it.
+        _m = metrics
+        logger.info(
+            "  Held-out test AUC:  %s",
+            format_ci(_m.get('test_auc_macro'),
+                      _m.get('test_auc_macro_ci_lower'),
+                      _m.get('test_auc_macro_ci_upper')))
+        logger.info(
+            "  Held-out accuracy:  %s",
+            format_ci(_m.get('overall_accuracy'),
+                      _m.get('overall_accuracy_ci_lower'),
+                      _m.get('overall_accuracy_ci_upper')))
 
         gen_label = summarise_generalization(
             training_auc=training_result['mean_auc'],
@@ -1880,7 +1931,11 @@ class SelectOmicsPipeline:
             else f"{self.config.min_consensus:.0%}",
         )
         logger.info("  Random seed:        %d", self.config.random_seed)
-        logger.info("  Test size:          %s", self.config.test_size)
+        logger.info(
+            "  Test size:          %s",
+            "0 (select_on_all_data; performance from nested CV)"
+            if self.config.select_on_all_data else self.config.test_size,
+        )
         logger.info("  Output dir:         %s", self.config.output_dir)
         logger.info("  Output format:      %s", self.config.output_format)
         logger.info("  Plot format:        %s", self.config.plot_format)

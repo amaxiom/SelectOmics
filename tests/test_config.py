@@ -508,3 +508,39 @@ class TestConfigDiscovery:
         cfg = SelectOmicsConfig.suggest(binary_dataset, 'NonexistentColumn')
         # The fallback config should still be a valid SelectOmicsConfig instance.
         assert isinstance(cfg, SelectOmicsConfig)
+
+
+# ---------------------------------------------------------------------------
+# select_on_all_data
+# ---------------------------------------------------------------------------
+
+def test_select_on_all_data_defaults_off():
+    assert _minimal().select_on_all_data is False
+
+
+def test_select_on_all_data_requires_nested_cv():
+    """
+    Without a held-out set, nested CV is the only generalisation estimate
+    left. Refused rather than silently switched on: nested CV costs roughly
+    outer_cv_splits further validated runs, so enabling it unasked would
+    multiply a user's runtime without their knowledge.
+    """
+    with pytest.raises(ValueError, match="enable_nested_cv"):
+        _minimal(select_on_all_data=True)
+
+
+def test_select_on_all_data_turns_off_the_final_test_evaluation():
+    """
+    enable_final_test_evaluation defaults to True, so raising here would fail
+    for every user of the mode rather than for one who asked for something
+    contradictory. Corrected, with a warning so it is not silent.
+    """
+    with pytest.warns(UserWarning, match="enable_final_test_evaluation"):
+        cfg = _minimal(select_on_all_data=True, enable_nested_cv=True)
+    assert cfg.enable_final_test_evaluation is False
+
+
+def test_select_on_all_data_survives_a_dict_roundtrip():
+    cfg = _minimal(select_on_all_data=True, enable_nested_cv=True,
+                   enable_final_test_evaluation=False)
+    assert SelectOmicsConfig.from_dict(cfg.to_dict()).select_on_all_data is True

@@ -41,6 +41,7 @@ from sklearn.model_selection import (
 from sklearn.utils import resample
 
 from SelectOmics.config import SelectOmicsConfig
+from SelectOmics.evaluation.intervals import interval_from_scores
 from SelectOmics.evaluation.metrics import _safe_roc_auc
 from SelectOmics.models.base import (
     create_lr_pipeline_consensus,
@@ -293,6 +294,9 @@ class FeatureSetValidator:
             'mean_auc':    float(np.mean(all_scores)) if all_scores else float('nan'),
             'std_auc':     float(np.std(all_scores, ddof=1)) if len(all_scores) > 1 else 0.0,
             'all_scores':  all_scores,
+            # Normal approximation over folds. Optimistic, because folds share
+            # training rows; interval_from_scores records that in ci_method.
+            **interval_from_scores(all_scores, 'normal'),
             'fold_details': fold_details,
             'cv_folds':    actual_cv,
         }
@@ -420,6 +424,11 @@ class FeatureSetValidator:
             'mean_auc':           float(np.mean(loo_scores)) if loo_scores else 0.0,
             'std_auc':            float(np.std(loo_scores, ddof=1)) if len(loo_scores) > 1 else 0.0,
             'all_scores':         loo_scores,
+            # The interval is for whatever score_type says these are: a mean
+            # AUC over shuffle-split folds at n > 50, or a mean per-sample
+            # confidence at n <= 50. Those are different quantities and the
+            # interval is not comparable across the boundary.
+            **interval_from_scores(loo_scores, 'normal'),
             'score_type':         score_type,
             'failed_predictions': failed,
             'class_predictions':  class_preds,
@@ -552,7 +561,11 @@ class FeatureSetValidator:
             'all_scores':           scores,
             'details':              details,
             'successful_iterations': len(scores),
+            # 'confidence_interval' predates this module and other code reads
+            # it, so it stays. The ci_* keys below are the same interval under
+            # the names every other protocol now uses.
             'confidence_interval':  ci,
+            **interval_from_scores(scores, 'percentile'),
         }
 
         _warn_if_degraded('Bootstrap', feature_set_name,
@@ -696,8 +709,12 @@ class FeatureSetValidator:
                 'cv_folds':          res['stratified_cv'].get('cv_folds', 0),
                 'cv_auc':            res['stratified_cv']['mean_auc'],
                 'cv_std':            res['stratified_cv']['std_auc'],
+                'cv_ci_lower':       res['stratified_cv'].get('ci_lower'),
+                'cv_ci_upper':       res['stratified_cv'].get('ci_upper'),
                 'loo_auc':           res['leave_one_out']['mean_auc'],
                 'loo_std':           res['leave_one_out']['std_auc'],
+                'loo_ci_lower':      res['leave_one_out'].get('ci_lower'),
+                'loo_ci_upper':      res['leave_one_out'].get('ci_upper'),
                 'bootstrap_auc':     res['bootstrap']['mean_auc'],
                 'bootstrap_std':     res['bootstrap']['std_auc'],
                 'bootstrap_ci_lower': res['bootstrap']['confidence_interval'][0],
@@ -748,6 +765,7 @@ def build_recommendation(
     X_test: pd.DataFrame,
     *,
     one_se_tolerance: float = 1.0,
+    parsimony_budget: Optional[float] = None,
     holdout_scores: Optional[pd.DataFrame] = None,
 ) -> Optional[Dict[str, Any]]:
     """
@@ -865,15 +883,24 @@ def build_recommendation(
 
     _se = max(_se_cv, _se_boot, _ci_half, MIN_SCORE_TOLERANCE)
 
+    # An explicit budget replaces the derived band outright. The derived
+    # estimates are read off this run's own spread, so they move with the seed
+    # and can move the delivered panel size with them; a fixed budget makes the
+    # trade the caller declared and nothing else. See parsimony_auc_budget.
+    _budgeted = parsimony_budget is not None
+    if _budgeted:
+        _se = max(float(parsimony_budget), MIN_SCORE_TOLERANCE)
+
     # A held-out ranking carries its own spread: the standard error of the
     # fold means is what one standard error means for these scores.
-    if ranked_on_holdout:
+    if ranked_on_holdout and not _budgeted:
         _hsd = float(holdout_scores.loc[_best_raw, 'holdout_std'] or 0.0)
         _hn = float(holdout_scores.loc[_best_raw].get('holdout_folds', 0) or 0)
         _se = max(_hsd / np.sqrt(_hn) if _hn > 0 else _hsd,
                   MIN_SCORE_TOLERANCE)
 
-    _se *= float(one_se_tolerance)
+    if not _budgeted:
+        _se *= float(one_se_tolerance)
 
     _within = [
         i for i in comparison_df.index
@@ -890,6 +917,34 @@ def build_recommendation(
         best_id = _best_raw
 
     _parsimony = (best_id != _best_raw)
+
+    # How close the gate was, and to what. Measured across seeds on three MLOmics
+    # cohorts, this choice can move between panels an order of magnitude apart on
+    # a margin the rule itself calls noise, because Step 3 returns a differently
+    # constituted panel on every seed rather than the same panel at a different
+    # score. No tolerance setting fixes that: nine variants were replayed on the
+    # recorded comparison tables and every one either reproduced the same
+    # switches or made them worse. What the rule can do is refuse to hand over a
+    # coin flip silently, so a caller sizing an assay is told when a difference
+    # below MIN_SCORE_TOLERANCE would have changed the panel, and what the
+    # alternative was.
+    _slack = float(_se - (_best_score - float(scores.loc[best_id])))
+    _n_best = int(comparison_df.loc[best_id, 'n_features'])
+    _excluded = None
+    for i in comparison_df.index:
+        if i == best_id or pd.isna(scores.loc[i]):
+            continue
+        if int(comparison_df.loc[i, 'n_features']) >= _n_best:
+            continue
+        _short = float((_best_score - float(scores.loc[i])) - _se)
+        if _excluded is None or _short < _excluded['shortfall']:
+            _excluded = {'step_id': i,
+                         'n_features': int(comparison_df.loc[i, 'n_features']),
+                         'shortfall': _short}
+    _close = bool((_parsimony and _slack < MIN_SCORE_TOLERANCE)
+                  or (_excluded is not None
+                      and _excluded['shortfall'] < MIN_SCORE_TOLERANCE))
+
     best_auc     = float(comparison_df.loc[best_id, 'cv_auc'])
     best_std     = float(comparison_df.loc[best_id, 'cv_std'])
     best_weighted = float(weighted.loc[best_id])
@@ -913,6 +968,17 @@ def build_recommendation(
     # Say so when parsimony, not raw score, decided this. Otherwise a reader
     # comparing the verdict against the comparison table sees a panel that did
     # not top it and has no way to know that was deliberate.
+    if _close:
+        _alt = (f"{_excluded['step_id']} with {_excluded['n_features']} features"
+                if _excluded is not None and _excluded['shortfall'] < MIN_SCORE_TOLERANCE
+                else f"the next-largest panel")
+        reason += (
+            f' (close call: this choice held by {_slack:.4f} against a tolerance '
+            f'of {_se:.4f}, and {_alt} was within {MIN_SCORE_TOLERANCE} of being '
+            f'chosen instead. Treat the panel size as unsettled and see '
+            f'close_call in the recommendation)'
+        )
+
     if _parsimony:
         reason += (
             f' (chosen over {_best_raw} on the one-standard-error rule: '
@@ -992,6 +1058,17 @@ def build_recommendation(
         # What the panels were ranked on, and the winner's score on it.
         'ranking_basis':                ranking_basis,
         'ranking_score':                best_ranked,
+        # How close the step choice was. 'decision_slack' is how far inside the
+        # one-standard-error band the chosen panel sat, 'closest_excluded'
+        # describes the smallest panel that missed the band and by how much, and
+        # 'close_call' is True when a difference below MIN_SCORE_TOLERANCE would
+        # have delivered a different panel.
+        'decision_tolerance':           float(_se),
+        'tolerance_source':             ('parsimony_auc_budget' if _budgeted
+                                         else 'one-standard-error band'),
+        'decision_slack':               _slack,
+        'closest_excluded':             _excluded,
+        'close_call':                   _close,
         'holdout_auc':                  (float(scores.loc[best_id])
                                          if ranked_on_holdout
                                          else float('nan')),

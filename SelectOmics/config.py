@@ -122,7 +122,31 @@ class SelectOmicsConfig:
     # ------------------------------------------------------------------
     # Fraction of samples reserved for the held-out test set.
     # Matches the hardcoded value in notebook Cell 5.
+    # Ignored when select_on_all_data is set.
     test_size: float = 0.25
+
+    # Select on every row instead of holding a test set back.
+    #
+    # The split buys one honest final number, and it costs test_size of
+    # the samples, excluded from selection on the strength of one seed.
+    # That exclusion is the largest single source of panel churn measured
+    # in BENCHMARKS.md section 10.9. Putting those rows back raised the
+    # share of features recurring across five seeds from 35.7% to 62.5%
+    # on GBM miRNA and from 12.5% to 52.9% on OV miRNA, and it is the only
+    # one of five configurations tested whose intervals separate from the
+    # baseline at all. More consensus models and a larger tuning budget
+    # both failed to.
+    #
+    # There is then no held-out set, so the performance estimate has to
+    # come from somewhere: enable_nested_cv is required alongside this and
+    # a config that asks for one without the other is refused, rather than
+    # quietly handing back a panel with nothing behind it. The nested
+    # estimate is also the steadier of the two across seeds, 0.49x the
+    # spread of the single held-out number on GBM and 0.19x on OV.
+    #
+    # enable_final_test_evaluation is switched off automatically, since
+    # there is nothing left to evaluate on.
+    select_on_all_data: bool = False
 
     # ------------------------------------------------------------------
     # Cross-validation settings
@@ -496,16 +520,35 @@ class SelectOmicsConfig:
     # fold selects its own features, and the panel delivered is still the one
     # the full training split produced.
     #
-    # Off by default on evidence, not caution. Measured on seven datasets it
-    # agreed with the training-split ranking on four and changed the choice on
-    # three, each time for the worse: 122 features instead of 11 and 77
-    # instead of 3 on synthetic sets where the true features are known (their
-    # ground-truth F1 fell from 0.99 to 0.18 and from 0.73 to 0.24), and 592
-    # noise features on a null control. At n << p, AUC barely separates panel
-    # sizes, so the ranking turns on noise and noise favours the larger panel.
-    # Its real benefit is an honest quality label on data with no signal, and
-    # MAX_PLAUSIBLE_SELECTION_GAIN reaches a warning there for free. Switch
-    # this on when predictive AUC is the deliverable rather than a short panel.
+    # Off by default on evidence, not caution, but the evidence is narrower
+    # than it first looked and both halves of it are below.
+    #
+    # Against it. Measured on seven datasets it agreed with the training-split
+    # ranking on four and changed the choice on three, each time for the worse:
+    # 122 features instead of 11 and 77 instead of 3 on synthetic sets where the
+    # true features are known (their ground-truth F1 fell from 0.99 to 0.18 and
+    # from 0.73 to 0.24), and 592 noise features on a null control. At n << p,
+    # AUC barely separates panel sizes, so the ranking turns on noise and noise
+    # favours the larger panel.
+    #
+    # For it. Five of those seven datasets are synthetic, where Steps 1 and 2
+    # leave a mean of 8 features, so Step 3 self-skips below
+    # MIN_FEATURES_FOR_RFECV and fires once in 55 runs. That evidence never
+    # covered a Step 2 against Step 3 decision. Measured where it does, on GBM
+    # and OV miRNA across five seeds with Step 2 leaving 93 to 116 features,
+    # holdout ranking delivered one step on all five seeds against two or three
+    # under the derived band, and GAINED 0.0078 and 0.0241 mean held-out AUC.
+    # Step 2's panel beat Step 3's on 9 of those 10 runs by a mean of 0.054.
+    # See BENCHMARKS.md section 10.7.
+    #
+    # So the rule of thumb is the step sizes, not a blanket default. Leave this
+    # off when Steps 1 and 2 already leave a short panel and Step 3 self-skips.
+    # Switch it on when Step 3 runs and the delivered step moves between seeds,
+    # or when predictive AUC is the deliverable rather than a short panel: on
+    # those two cohorts it costs the whole of the parsimony, 93 to 116 features
+    # instead of 5 to 14. It also gives an honest quality label on data with no
+    # signal, though MAX_PLAUSIBLE_SELECTION_GAIN reaches a warning there for
+    # free.
     #
     # Five folds, not three. Each fold trains on 80% of the training split
     # rather than 67%, which matters because a step behaves differently on
@@ -516,6 +559,71 @@ class SelectOmicsConfig:
     # and that error sets the band inside which the smaller panel wins.
     enable_holdout_ranking: bool = False
     holdout_ranking_splits: int = 5
+
+    # ------------------------------------------------------------------
+    # Recommendation -- how much AUC parsimony may cost
+    # ------------------------------------------------------------------
+    # None keeps the default one-standard-error rule, where the band inside
+    # which the smaller panel wins is the widest of the best panel's CV
+    # standard error, bootstrap spread and CI half-width, floored at
+    # MIN_SCORE_TOLERANCE. A float replaces that band with a fixed budget in
+    # composite-AUC units: the smaller panel wins unless it scores more than
+    # this far below the best.
+    #
+    # Why the option exists. The derived band is estimated from the run itself,
+    # so it moves with random_seed: measured across five seeds it ranged 0.021
+    # to 0.034 on GBM miRNA and 0.008 to 0.009 on BRCA mRNA. Where two steps sit
+    # near the boundary that makes the DELIVERED PANEL SIZE depend on the seed,
+    # and on GBM and OV miRNA it moved between 8 and 99 features on identical
+    # data. Nine alternative tolerance estimators were replayed on the recorded
+    # comparison tables and every one either reproduced the same switches or
+    # broke a cohort that had been stable, because the cause is not the band:
+    # Step 3 returns a differently constituted panel on every seed.
+    #
+    # A fixed budget cannot remove that variation but it does stop the rule
+    # adding its own. Replayed on the same tables, 0.065 selected one step per
+    # cohort across all five seeds on all four cohort layers, and the panel size
+    # swing fell from 12-fold to roughly 2-fold. The cost is explicit: a mean
+    # composite-score sacrifice of 0.026 on GBM and 0.029 on OV, against 0.003
+    # on BRCA miRNA and 0.000 on BRCA mRNA.
+    #
+    # Measured end to end afterwards, that cost is worse than the replay
+    # suggested, because 0.065 is wide enough to make Step 3 win every time and
+    # Step 3 was the weaker panel: running it cost 0.0168 mean held-out AUC on
+    # GBM miRNA and 0.0599 on OV, up to 0.1217 on one seed, and it LOWERED
+    # content agreement, overlap coefficient 0.917 to 0.864 on GBM and 0.869 to
+    # 0.557 on OV. If a stable panel size is the goal, enable_holdout_ranking
+    # reaches it on the same two cohorts while gaining AUC rather than paying
+    # it (BENCHMARKS.md section 10.7). This option buys a stable size AND a
+    # short panel, and on those layers the short panel is what costs the AUC.
+    #
+    # It is off by default because every published number in BENCHMARKS.md was
+    # measured under the derived band, and because the right budget is a
+    # study-level decision about what an assay target is worth, not a constant
+    # this package can pick. Set it when a reproducible SHORT panel is worth a
+    # measurable amount of AUC and you have decided how much; prefer
+    # enable_holdout_ranking when it is accuracy and reproducibility you want.
+    parsimony_auc_budget: Optional[float] = None
+
+    # ------------------------------------------------------------------
+    # Reporting -- how many resamples back each 95% confidence interval
+    # ------------------------------------------------------------------
+    # Every held-out metric is reported with a 95% CI obtained by resampling
+    # the TEST ROWS with replacement and recomputing the metric. The model is
+    # not refitted, so this costs seconds, not a retrain: about 7 s for 2 000
+    # resamples on 132 test rows and 3 classes, against pipeline runtimes of
+    # minutes.
+    #
+    # 2 000 because below about 1 000 the 2.5th and 97.5th percentiles are
+    # themselves noisy enough to move in the third decimal between runs, which
+    # defeats the point of quoting them. Set 0 to skip the intervals entirely;
+    # the point estimates are unchanged and the ci_* keys report None.
+    #
+    # This governs the test-set intervals only. Cross-validation and
+    # leave-one-out intervals are normal approximations over their own folds
+    # and cost nothing, and the bootstrap protocol's interval comes from the
+    # n_bootstrap resamples it already runs.
+    metric_ci_bootstrap: int = 2000
 
     # ------------------------------------------------------------------
     # Post-init validation
@@ -607,6 +715,25 @@ class SelectOmicsConfig:
         # frequency is mapped onto the vote scale and relaxes in step with the
         # model votes. This field sets the floor below which a feature casts no
         # stability vote at any relaxation level.
+        # --- metric_ci_bootstrap ---
+        # 1 resample cannot produce a percentile interval, so the only values
+        # that mean anything are 0 (off) or something comfortably above 1.
+        if self.metric_ci_bootstrap < 0:
+            raise ValueError(
+                "metric_ci_bootstrap must be >= 0 (0 disables the intervals), "
+                f"got {self.metric_ci_bootstrap}."
+            )
+
+        # --- parsimony_auc_budget ---
+        # An AUC budget above 0.5 would admit any panel at all, since AUC starts
+        # at 0.5 for a coin flip, so the upper bound is deliberately tight.
+        if self.parsimony_auc_budget is not None and not (
+                0.0 < self.parsimony_auc_budget <= 0.5):
+            raise ValueError(
+                "parsimony_auc_budget must be in (0, 0.5] or None, got "
+                f"{self.parsimony_auc_budget}."
+            )
+
         if self.stability_threshold is None:
             self.stability_threshold = 0.6
         elif not 0.0 < self.stability_threshold <= 1.0:
@@ -724,6 +851,37 @@ class SelectOmicsConfig:
             raise ValueError(
                 f"outer_cv_splits must be >= 2, got {self.outer_cv_splits}."
             )
+
+        # --- select_on_all_data ---
+        # Refused rather than repaired: switching nested CV on for the
+        # caller would multiply the runtime by outer_cv_splits without
+        # being asked, and leaving it off would deliver a panel with no
+        # generalisation estimate of any kind, which is a worse run than
+        # the one they were trying to improve on.
+        if self.select_on_all_data and not self.enable_nested_cv:
+            raise ValueError(
+                "select_on_all_data=True requires enable_nested_cv=True. "
+                "With no held-out set, nested CV is the only remaining "
+                "estimate of how the panel generalises. Set "
+                f"enable_nested_cv=True, which costs about "
+                f"{self.outer_cv_splits} further validated runs, or leave "
+                "select_on_all_data at False."
+            )
+
+        # Nothing to evaluate on, and True is the default, so this would
+        # otherwise fail for every user of the mode rather than for one
+        # who had asked for something contradictory. Corrected with a
+        # record of it, not raised.
+        if self.select_on_all_data and self.enable_final_test_evaluation:
+            warnings.warn(
+                "select_on_all_data=True: enable_final_test_evaluation "
+                "turned off, because no rows are held back to evaluate "
+                "on. The generalisation estimate comes from nested CV "
+                "instead, under the 'nested_cv' key of the results.",
+                UserWarning,
+                stacklevel=3,
+            )
+            self.enable_final_test_evaluation = False
 
         # --- schema_version ---
         _known_versions = {"1.0"}
@@ -1454,7 +1612,17 @@ random_seed: 42
 
 # Fraction of samples reserved for the held-out test set.
 # Recommended range: 0.15-0.30. Smaller test sets for very small n.
+# Ignored when select_on_all_data is true.
 test_size: 0.25
+
+# Select on every row and hold nothing back.
+# The rows a split excludes are the largest single source of churn in
+# which features the panel ends up with: putting them back raised the
+# share recurring across five seeds from 35.7% to 62.5% on one cohort
+# and 12.5% to 52.9% on another (BENCHMARKS.md section 10.9).
+# Requires enable_nested_cv: true, which then supplies the performance
+# estimate in place of the held-out set. Panels run somewhat longer.
+select_on_all_data: false
 
 # ===========================================================================
 # CROSS-VALIDATION
@@ -1602,6 +1770,12 @@ enable_holdout_ranking: false
 
 # Number of ranking folds taken from the training split (must be >= 2).
 holdout_ranking_splits: 5
+
+# Resamples behind each 95% confidence interval on a held-out metric. The test
+# ROWS are resampled and the metric recomputed; the model is not refitted, so
+# this costs seconds rather than a retrain. 0 skips the intervals and leaves
+# the point estimates unchanged.
+metric_ci_bootstrap: 2000
 
 # ===========================================================================
 # OUTPUT

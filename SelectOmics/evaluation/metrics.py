@@ -35,6 +35,12 @@ from sklearn.metrics import (
 )
 from sklearn.preprocessing import label_binarize
 
+from .intervals import (
+    CI_LEVEL,
+    DEFAULT_N_BOOTSTRAP,
+    bootstrap_metric_cis,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -273,6 +279,57 @@ def generate_classification_report(
     return df
 
 
+def _test_metric_cis(y_test, y_pred, y_proba, class_names, n_classes,
+                     n_bootstrap, seed):
+    """
+    95% CIs for every held-out metric, by resampling the test rows.
+
+    No model is refitted. The predictions are fixed and the rows are resampled
+    with replacement, which is the uncertainty a reader of a single held-out
+    number actually faces: how far would this move on another sample of the
+    same size.
+
+    All metrics are computed in one pass per replicate. precision, recall and
+    F1 for every class and both averages come out of three
+    precision_recall_fscore_support calls rather than one per metric, which is
+    what makes this affordable to run by default.
+    """
+    y_test = np.asarray(y_test)
+    y_pred = np.asarray(y_pred)
+    y_proba = np.asarray(y_proba)
+    labels = list(range(n_classes))
+
+    names = ['test_auc_macro', 'overall_accuracy', 'balanced_accuracy',
+             'macro_precision', 'macro_recall', 'macro_f1',
+             'weighted_precision', 'weighted_recall', 'weighted_f1']
+    for c in class_names:
+        names += [f'{c}_precision', f'{c}_recall', f'{c}_f1']
+
+    def block(idx):
+        yt, yp, pr = y_test[idx], y_pred[idx], y_proba[idx]
+        out = {
+            'test_auc_macro':    _safe_roc_auc(yt, pr, n_classes),
+            'overall_accuracy':  float(accuracy_score(yt, yp)),
+            'balanced_accuracy': float(balanced_accuracy_score(yt, yp)),
+        }
+        for avg, tag in (('macro', 'macro'), ('weighted', 'weighted')):
+            p_, r_, f_, _ = precision_recall_fscore_support(
+                yt, yp, average=avg, labels=labels, zero_division=0)
+            out[f'{tag}_precision'] = float(p_)
+            out[f'{tag}_recall'] = float(r_)
+            out[f'{tag}_f1'] = float(f_)
+        p_, r_, f_, _ = precision_recall_fscore_support(
+            yt, yp, average=None, labels=labels, zero_division=0)
+        for k, c in enumerate(class_names):
+            out[f'{c}_precision'] = float(p_[k])
+            out[f'{c}_recall'] = float(r_[k])
+            out[f'{c}_f1'] = float(f_[k])
+        return out
+
+    return bootstrap_metric_cis(block, names, n_rows=len(y_test),
+                                n_bootstrap=n_bootstrap, seed=seed)
+
+
 def build_comprehensive_metrics(
     y_test: np.ndarray,
     y_pred: np.ndarray,
@@ -287,6 +344,8 @@ def build_comprehensive_metrics(
     agreement_label: str,
     original_n_features: int,
     final_n_features: int,
+    ci_n_bootstrap: int = DEFAULT_N_BOOTSTRAP,
+    ci_seed: int = 42,
 ) -> Dict[str, Any]:
     """
     Assemble a flat metrics dict suitable for JSON serialisation.
@@ -382,12 +441,43 @@ def build_comprehensive_metrics(
         'weighted_f1':            float(w_f1),
     }
 
+    # A 95% CI for each held-out metric above. Structural outputs
+    # (final_features, achieved_agreement, feature_reduction_pct, the step
+    # name) deliberately get none: they are properties of this run, not
+    # estimates of a population quantity. training_cv_auc_* already carries its
+    # own interval in the validation results.
+    _cis = _test_metric_cis(y_test, y_pred, y_proba, class_names, n_classes,
+                            ci_n_bootstrap, ci_seed)
+    metrics['ci_level'] = float(CI_LEVEL)
+    metrics['ci_n_bootstrap'] = int(ci_n_bootstrap)
+    metrics['ci_method'] = ('percentile over test-row resamples; '
+                            'predictions fixed, no refitting')
+    for _k, (_lo, _hi) in _cis.items():
+        metrics[f'{_k}_ci_lower'] = _lo
+        metrics[f'{_k}_ci_upper'] = _hi
+
+    # The generalisation gap is a difference of two uncertain numbers. Its
+    # interval comes from the test term alone, because the training term's
+    # uncertainty is a CV spread over folds that share rows and the two are not
+    # independent, so combining them would understate the width. Reported as a
+    # one-sided reading on the test side rather than invented.
+    if metrics['test_auc_macro'] is not None and not np.isnan(train_auc):
+        _lo, _hi = _cis.get('test_auc_macro', (None, None))
+        metrics['generalization_gap_ci_lower'] = (
+            float(train_auc) - _hi if _hi is not None else None)
+        metrics['generalization_gap_ci_upper'] = (
+            float(train_auc) - _lo if _lo is not None else None)
+    else:
+        metrics['generalization_gap_ci_lower'] = None
+        metrics['generalization_gap_ci_upper'] = None
+
     # Per-class metrics.
     for i, class_name in enumerate(class_names):
         row = detailed.iloc[i]
         metrics[f'{class_name}_precision']    = float(prec[i])
         metrics[f'{class_name}_recall']       = float(rec[i])
         metrics[f'{class_name}_f1']           = float(f1[i])
+        # _support is a count of this run's test rows, so it has no interval.
         metrics[f'{class_name}_support']      = int(supp[i])
         metrics[f'{class_name}_auc']          = (
             float(row['AUC']) if not np.isnan(row['AUC']) else None

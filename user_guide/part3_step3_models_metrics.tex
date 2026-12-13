@@ -1,0 +1,243 @@
+%------------------------------------------------------------------------------
+\section{Step 3: Wrappers}
+%------------------------------------------------------------------------------
+
+\subsection{Purpose}
+
+Step 3 uses two wrapper-based methods that judge features by their effect on a
+fitted model, and keeps only features that both methods select.
+
+\subsection{When it runs}
+
+Step 3 is skipped, passing its input through unchanged, when
+\code{enable\_step3} is \code{False} or when fewer than
+\code{MIN\_FEATURES\_FOR\_RFECV}\(=30\) features reach it.
+
+\begin{notebox}[Why the gate is at 30]
+The gate stands in for a quantity that cannot be observed at runtime: how much
+noise the incoming panel still holds. Recursive elimination is only useful on a
+panel that still contains features worth eliminating, and Step 2's output does
+not, its precision being 0.970 across the benchmark suite at the default
+classifier. That reasoning is the default's: under \code{algorithm="SVM"} Step 2
+can hand over a panel that is narrow and impure at once, which is the case the
+argument assumes away. Lowering the gate to 10 was tried and reverted: on three
+measured runs Step 2 delivered a panel of 10 features at F1 1.000 and Step 3 cut
+it to one or two, dropping F1 to 0.182. A wide incoming panel is the available
+proxy for an unfiltered one.
+
+Step 3 was then run alone on every scenario, which is the test of whether the
+gate costs anything. It beats the composed pipeline where \(n/p\) is at least
+0.1 and loses where \(p\) greatly exceeds \(n\), which is the regime this
+package claims, and it pays 0.13 of precision and twice the panel width for the
+difference. The gate stays at 30.
+
+The practical consequence is that on very wide inputs, where Step 2 cuts hard,
+the shipped pipeline is effectively two steps. Step 3 fires in 1 of 55 benchmark
+runs. It remains valuable standalone, and after a deliberately permissive Step 2
+(\code{step2\_role="prefilter"}).
+\end{notebox}
+
+\subsection{Stage 1: RFECV consensus}
+
+Recursive Feature Elimination with Cross-Validation repeatedly fits a model,
+ranks features by importance, and removes the least important, tracking the
+cross-validated score at each size. The feature-count floor,
+\code{min\_features\_to\_select}, is set by binary search over the full
+\([0,1]\) percentile domain to target \code{step3\_target\_retention} of the
+incoming features (default 60\%). To keep the inner search fast, RFECV uses an
+internal \code{StratifiedKFold} with \(\min(3, k)\) folds, scored by
+\code{roc\_auc\_ovr}. The estimator per algorithm is:
+
+\begin{center}
+\begin{tabular}{@{}lL{7.5cm}@{}}
+\toprule
+\textbf{Algorithm} & \textbf{RFECV estimator (importance source)} \\
+\midrule
+\code{LR}  & Logistic Regression, lbfgs (max absolute coefficient) \\
+\code{XGB} & XGBoost (gain importance) \\
+\code{RF}  & Random Forest, 50 trees (impurity importance) \\
+\code{SVM} & \code{LinearSVC}, l1, \code{C=0.1} surrogate (max absolute coefficient) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The RBF SVM has no per-feature coefficients and permutation importance inside
+RFECV would be prohibitively expensive, so a sparse L1 \code{LinearSVC} surrogate
+supplies the importances; the tuned RBF SVM is still used for all AUC scoring.
+Across \(m\) RFECV runs (seeds spaced 400 apart) the selection masks are summed,
+giving each feature a vote count.
+
+\subsection{Stage 2: Stability selection}
+
+Stability selection (Meinshausen and B\"uhlmann, 2010) measures how consistently
+a feature is chosen across random subsamples of the data. \so{} draws 50
+stratified subsamples (the standard lower bound recommended by Shah and
+Samworth, 2013), each containing 50\% of the training samples without
+replacement. On each subsample a model is fit, importances are extracted, and a
+feature counts as selected on that subsample if its importance exceeds the
+subsample mean (a scale-invariant, threshold-free criterion). The selection
+frequency of a feature is the fraction of valid subsamples in which it was
+selected. Subsamples missing a class are skipped; if all subsamples fail,
+stability selection abstains rather than vetoes, retaining every feature so the
+intersection reduces to the RFECV result.
+
+\subsection{Intersection rule}
+
+The Step 3 set is the intersection of the RFECV and stability selections, taken
+at the strongest vote level that yields \code{min\_features\_floor} features.
+Stability frequencies are first mapped onto the vote scale, as
+\(\lfloor \text{freq} \times m \rfloor\) for features clearing
+\code{stability\_threshold} and zero otherwise, so the stability stage relaxes
+in step with the model votes rather than acting as a fixed veto.
+
+\begin{notebox}[\code{stability\_threshold} is a floor, not a target]
+Its declared default is \code{None}, which resolves to 0.6, the permissive end
+of the 0.6 to 0.9 range Meinshausen and B\"uhlmann give theoretical guarantees
+over. Below 0.6 the bound is no stronger than a single model run. At 0.9 the
+filter demands near-unanimity across 50 subsamples, which measured far stricter
+than unanimity across 5 or 10 models: on one development scenario every
+threshold at or above 0.7 selected nothing at all. Features above the floor
+still face the full vote requirement and relax with it.
+\end{notebox}
+
+\subsection{Outputs}
+
+Step 3 writes \code{step3\_X\_wrappers\_final},
+\code{step3\_dropped\_features}, \code{step3\_selection\_diagnostics} (per-feature
+RFECV votes and fractions, stability frequency, per-stage and final masks),
+\code{step3\_summary.txt}, and the consensus-versus-reference figures.
+
+%==============================================================================
+\chapter[Models and Tuning]{Models and Hyperparameter Tuning}
+\label{chap:models}
+%==============================================================================
+
+\section{Model construction}
+
+Every model is a two-step scikit-learn pipeline: \code{MinMaxScaler} followed by
+the classifier. This is true of the tuned reference model, the consensus
+replicates, the stage models, the validation models, and the final model.
+
+\section{One randomised tuning pass}
+
+Before Step 0, the active algorithm is tuned once by \code{RandomizedSearchCV}
+with \code{quick\_tune\_iterations} candidates (scoring \code{roc\_auc} for
+binary problems and \code{roc\_auc\_ovr} for multiclass). The tuning
+cross-validation uses between 2 and 5 folds, chosen from the smallest class
+size, and runs single-threaded for deterministic behaviour. Only the selected
+algorithm is searched; the other three receive fixed-default pipelines used for
+reference comparison only.
+
+The search spaces are:
+
+\begin{center}
+\begin{tabular}{@{}lL{9.2cm}@{}}
+\toprule
+\textbf{Algorithm} & \textbf{Search space} \\
+\midrule
+\code{LR} & \code{C}$\sim$LogUniform(0.01, 100); \code{penalty}=l2; \code{solver}$\in$\{lbfgs, saga\} \\
+\code{XGB} & \code{n\_estimators}$\sim$Randint(50, 300); \code{max\_depth}$\sim$Randint(3, 8); \code{learning\_rate}$\sim$LogUniform(0.01, 0.3); \code{subsample}, \code{colsample\_bytree}$\sim$Uniform(0.6, 1.0); \code{reg\_alpha}, \code{reg\_lambda}$\sim$LogUniform(0.01, 10) \\
+\code{RF} & \code{n\_estimators}$\sim$Randint(50, 300); \code{max\_depth}$\in$\{None\}$\cup$Randint(3,20); \code{min\_samples\_split}$\sim$Randint(2,10); \code{min\_samples\_leaf}$\sim$Randint(1,5); \code{max\_features}$\in$\{sqrt, log2, None\}; \code{class\_weight}=balanced \\
+\code{SVM} & \code{C}$\sim$LogUniform(0.1, 100); \code{gamma}$\sim$LogUniform($10^{-4}$, $10^{-1}$); \code{kernel}=rbf; \code{probability}=True; \code{class\_weight}=balanced \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Consensus pipelines}
+
+Consensus replicates are built from the tuned model by locking its tuned
+hyperparameters and varying only \code{random\_state}. This is what makes the
+consensus vote a measure of stability under resampling rather than under
+retuning. For XGBoost, the GPU \code{device} setting is inherited from the tuned
+pipeline.
+
+\section{Feature importance per model}
+
+\begin{center}
+\begin{tabular}{@{}lL{8.5cm}@{}}
+\toprule
+\textbf{Algorithm} & \textbf{Importance} \\
+\midrule
+\code{LR}  & max absolute coefficient across classes \\
+\code{XGB} & gain-based \code{feature\_importances\_} \\
+\code{RF}  & mean decrease in impurity (\code{feature\_importances\_}) \\
+\code{SVM} & max absolute coefficient of a \code{LinearSVC} surrogate (RBF SVM has none) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{notebox}[The pipeline delivers a set, not an ordering]
+Consensus selection answers whether a feature is in or out. It does not produce
+a defensible ranking of the survivors, and none is reported as though it were
+one. If you need an ordering of the delivered panel, fit your own model on it
+and compute SHAP values or permutation importance there, where the ordering can
+be attributed to a specific model on specific data.
+\end{notebox}
+
+%==============================================================================
+\chapter{Evaluation Metrics}
+\label{chap:metrics}
+%==============================================================================
+
+\section{The AUC used throughout}
+
+The primary metric across every step is the macro one-vs-rest AUC. For more than
+two classes, each class is scored against the rest and the per-class AUCs are
+averaged with equal weight, which is robust to class imbalance. \so{} uses a
+custom implementation that skips classes absent from a given fold (returning
+\(0.5\) if no class can be scored), avoiding the errors scikit-learn would raise
+on incomplete folds.
+
+\section{Cross-validation with bootstrap}
+
+In the consensus stages, each fold's training split is bootstrap-resampled
+(seed \code{model\_seed + fold*1000}, stratified) before fitting; the held-out
+fold is never resampled. The evaluator returns per-fold AUCs, their mean and
+standard deviation (\code{ddof=1}, and 0.0 for a single fold), and an
+out-of-fold probability matrix assembled by writing each fold's held-out
+predictions into the corresponding rows, so every sample receives exactly one
+probability estimate.
+
+\section{Comprehensive held-out metrics}
+
+At the end of the run, the final model is refit on the \emph{recommended}
+features and evaluated on the untouched test set.
+\code{final\_<ALGO>\_comprehensive\_metrics.json} records, where \code{<ALGO>}
+is the algorithm actually used:
+
+\begin{itemize}
+  \item Overall accuracy and balanced accuracy; macro and weighted precision,
+  recall, and F1.
+  \item Training cross-validation AUC (mean and standard deviation), test macro
+  AUC, and their difference, the generalisation gap.
+  \item The step whose panel was scored, its name and feature count, and the
+  agreement level that panel achieved.
+  \item For each class: precision, recall, F1, support, and AUC.
+  \item For each class, three operating points: the default argmax sensitivity
+  and specificity; the Youden's-J optimal threshold with its sensitivity and
+  specificity; and the sensitivity achievable at fixed 95\% and 99\%
+  specificity.
+\end{itemize}
+
+\begin{notebox}[How the high-specificity thresholds are chosen]
+For a target specificity, \so{} considers only operating points whose false
+positive rate is at or below \(1-\text{specificity}\), then picks the most
+sensitive of those. This guarantees the reported operating point genuinely meets
+the requested specificity, rather than landing just short of it.
+\end{notebox}
+
+\section{Generalisation gap labels}
+
+The train-to-test AUC gap is summarised with a plain-language label:
+\emph{excellent} (gap \(<0.05\)), \emph{good} (\(<0.10\)), \emph{moderate}
+(\(<0.15\)), or \emph{poor} otherwise.
+
+\begin{warnbox}[Read the gap, not only the AUC]
+This is the one number in the run computed on samples that nothing in the
+pipeline has seen, and it is the only check on optimism that every panel shares.
+On the bundled ovarian copy-number example the recommended panel validated at
+well on the training split and scored 0.584 on the held-out test, a gap of
+0.226 labelled \emph{poor}. Nothing computable from the training split alone could
+have caught that, because the reference panel was optimistic there too. A poor
+gap means the panel should not be used, whatever its validation score said.
+\end{warnbox}

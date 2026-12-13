@@ -12,7 +12,7 @@ here is returned explicitly; no globals are written.
 from __future__ import annotations
 
 import logging
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -186,7 +186,8 @@ def create_train_test_split(
     pd.DataFrame,   # X_train
     pd.DataFrame,   # X_test
     np.ndarray,     # y_train  (integer-encoded)
-    np.ndarray,     # y_test   (integer-encoded)
+    Optional[np.ndarray],   # y_test (integer-encoded; None when
+                            # config.select_on_all_data)
     np.ndarray,     # classes  (np.arange(n_classes))
     List[str],      # class_names
     LabelEncoder,   # label_encoder
@@ -281,14 +282,24 @@ def create_train_test_split(
     class_names: List[str] = [str(c) for c in unique_classes]
     classes: np.ndarray = np.arange(n_classes)
 
-    # Stratified train/test split.
-    X_train, X_test, y_train, y_test = train_test_split(
-        X,
-        y_encoded,
-        stratify=y_encoded,
-        test_size=config.test_size,
-        random_state=config.random_seed,
-    )
+    if config.select_on_all_data:
+        # Every row selects, nothing is held back. The test frame is
+        # empty rather than None because each selection step subsets
+        # X_test alongside X_train, so an absent frame would need a
+        # guard at every one of them, while an empty one subsets to
+        # itself. y_test is None, the state _adopt_split already
+        # documents and run_nested_cv already passes for its inner runs.
+        X_train, X_test = X, X.iloc[:0]
+        y_train, y_test = y_encoded, None
+    else:
+        # Stratified train/test split.
+        X_train, X_test, y_train, y_test = train_test_split(
+            X,
+            y_encoded,
+            stratify=y_encoded,
+            test_size=config.test_size,
+            random_state=config.random_seed,
+        )
 
     train_class_counts = np.bincount(y_train, minlength=n_classes)
     min_class_count_train = int(train_class_counts.min())
@@ -303,8 +314,9 @@ def create_train_test_split(
     # report an unmeasurable held-out score without ever saying why.
     # Warned rather than raised: the run is still informative, and refusing it
     # would remove a capability over a condition the caller may accept.
-    _test_counts = np.bincount(y_test, minlength=n_classes)
-    _absent = np.flatnonzero(_test_counts == 0)
+    # Vacuous with no test set: there is no held-out AUC to be undefined.
+    _absent = (np.flatnonzero(np.bincount(y_test, minlength=n_classes) == 0)
+               if y_test is not None else np.empty(0, dtype=int))
     if _absent.size:
         logger.warning(
             "  %d class(es) absent from the held-out test set: %s. The "
@@ -318,8 +330,11 @@ def create_train_test_split(
 
     if config.verbose:
         train_dist = dict(zip(class_names, train_class_counts.tolist()))
-        test_class_counts = np.bincount(y_test, minlength=n_classes)
-        test_dist = dict(zip(class_names, test_class_counts.tolist()))
+        test_dist = (
+            dict(zip(class_names,
+                     np.bincount(y_test, minlength=n_classes).tolist()))
+            if y_test is not None else "none held out"
+        )
 
         logger.info("Data split summary:")
         logger.info("  Training set: %s", X_train.shape)

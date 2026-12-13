@@ -149,11 +149,18 @@ class ConsensusResult(NamedTuple):
         agreement level at which the returned panel holds, not an artefact of
         where the search happened to start.
     how : str
-        'consensus', 'relaxed', 'union', 'consensus_limited', or
-        'rank_average'.
+        'consensus', 'relaxed', 'floor_nearest', 'union',
+        'consensus_limited', or 'rank_average'.
         'consensus_limited' means ``min_consensus`` bound before the feature
         floor was reached: the caller asked for more features than survive at
         the agreement level they said was acceptable.
+        'floor_nearest' means the floor fell in a gap between two rungs and
+        the nearer rung was the stricter one, so the panel is SMALLER than
+        ``floor_used`` by design; see ``MAX_FLOOR_SHORTFALL``.
+
+        Two of these return fewer features than ``floor_used``:
+        'consensus_limited' and 'floor_nearest'. Every other value returns at
+        least ``floor_used`` features.
     floor_used : int
         Minimum feature count actually enforced, after capping.
     floor_requested : int
@@ -172,6 +179,21 @@ class ConsensusResult(NamedTuple):
     agreement: float = 0.0
     label: str = 'none'
 
+
+# How far below a requested feature floor the relaxation may stop in order to
+# avoid overshooting it.
+#
+# The ladder's rungs are whatever the votes happen to produce, so a floor can
+# easily fall in a GAP between two of them. Stopping at the first rung at or
+# above the floor then overshoots without limit: measured on a synthetic
+# scenario with 10 informative features among 2000, a floor of 15 landed on a
+# rung of 57 because the rung above it held 12, and that panel scored precision
+# 0.260 where the rung at 12 scored 0.799. Treating the floor as a target
+# rather than a lower bound fixes that, and the shortfall has to be bounded or
+# the same argument would justify returning a single feature when 15 were
+# asked for. Half is the bound: you can be given fewer features than you asked
+# for, never fewer than half.
+MAX_FLOOR_SHORTFALL = 0.5
 
 # Bands for reporting how much model agreement a result actually carries.
 #
@@ -200,20 +222,89 @@ def agreement_label(agreement: float, how: str = 'consensus') -> str:
         Fraction of models that had to agree for the panel to survive.
     how : str
         Consensus outcome. ``'rank_average'`` overrides the bands, since a
-        ranked result carries no agreement at all.
+        ranked result carries no agreement at all, and ``'union'`` overrides
+        them because its fraction is not measured across stages.
 
     Returns
     -------
     str
-        One of 'unanimous', 'strong', 'moderate', 'weak', 'minimal', or
-        'none (ranked, not agreed)'.
+        One of 'unanimous', 'strong', 'moderate', 'weak', 'minimal',
+        'none (ranked, not agreed)', or 'within one stage only'.
+
+    Notes
+    -----
+    Why ``'union'`` cannot use the bands: the union rung asks for ``r``
+    replicate votes in AT LEAST ONE stage, so its fraction is replicate
+    agreement inside whichever stage happened to satisfy it, and says nothing
+    about whether the stages agreed with each other. When a stage is not
+    selective the difference is not subtle. An L1 stage whose regularisation
+    zeroes every coefficient leaves ``SelectFromModel(threshold='mean')`` with
+    a zero threshold that every feature clears, so that stage votes
+    unanimously for everything it was given and the union ladder is flat:
+    measured with logistic regression on two synthetic scenarios, the union
+    returned 582 of 2000 and 639 of 2000 features at EVERY rung from unanimity
+    to one vote. Reading the band off that fraction reported those panels as
+    'unanimous' at an agreement of 1.00, while the intersection on the same
+    data returned 3 and 6 features, because the intersection requires both
+    stages and is therefore immune. The same measurement on support vector
+    machines gives a flat union ladder too; gradient boosting and random
+    forests do not show it.
+
+    The bands are not applied to a union rung for that reason. The panel is
+    still returned, since a caller who set ``allow_union_rung`` asked for it,
+    but it is not described with a word that would be read as cross-stage
+    agreement.
     """
     if how == 'rank_average':
         return 'none (ranked, not agreed)'
+    if how == 'union':
+        return 'within one stage only'
     for cutoff, name in _AGREEMENT_BANDS:
         if agreement >= cutoff:
             return name
     return 'minimal'
+
+
+def representative_replicate(results: Dict[str, Dict[str, Any]]) -> str:
+    """
+    Name of the consensus replicate whose mean AUC is nearest the mean of all
+    of them.
+
+    Consensus replicates are exchangeable: the same algorithm, the same locked
+    hyperparameters and the same data, differing only in the bootstrap seed.
+    None of them is therefore genuinely better than the others, so taking the
+    largest of their cross-validated AUCs reports the luckiest replicate
+    rather than the best model, and the size of that bias is known. Measured
+    on two TCGA microRNA cohorts by evaluating 25 replicates and resampling
+    from them, the replicate spread is 0.0115 and 0.0089 of AUC, and reporting
+    the maximum inflates the figure by 0.0137 and 0.0100 at the default 5
+    replicates, 0.0171 and 0.0133 at 10, and 0.0199 and 0.0164 at 25: between
+    1.1 and 1.8 standard deviations of the spread it is drawn from.
+
+    Nothing is ever selected by that number. No model built in the consensus
+    loop is carried into selection, and the step choice is made on a separate
+    table, so the inflation bought no benefit anywhere. It only widened the
+    generalisation gap, which is measured against it as the training term.
+
+    The nearest-to-mean replicate is used rather than an average over all of
+    them because the figure is reported beside that replicate's fold AUCs and
+    ROC curve, and an averaged AUC would not match the folds plotted under it.
+    This keeps the number and the picture consistent while removing the bias.
+
+    Replicates whose mean AUC is not finite are ignored, since a scoring
+    failure is not a measurement. Ties break on the sorted name, so a run
+    remains exactly reproducible.
+    """
+    names = sorted(results)
+    if not names:
+        raise ValueError("no consensus replicates to choose from")
+    usable = [n for n in names
+              if np.isfinite(float(results[n].get("mean_auc", float("nan"))))]
+    if not usable:
+        return names[0]
+    target = sum(float(results[n]["mean_auc"]) for n in usable) / len(usable)
+    return min(usable,
+               key=lambda n: (abs(float(results[n]["mean_auc"]) - target), n))
 
 
 def relax_consensus_intersection(
@@ -231,8 +322,43 @@ def relax_consensus_intersection(
     The rule being enforced is: a feature survives when every stage agrees, and
     each stage agrees when at least ``required`` of its ``n_models`` replicates
     voted for it.  The search ALWAYS begins at unanimity and lowers the
-    requirement one vote at a time, stopping at the first level that yields
-    enough features.
+    requirement one vote at a time, stopping at the level that comes NEAREST
+    to yielding ``min_features``.
+
+    Why nearest rather than first-at-or-above
+    -----------------------------------------
+    Rung sizes are whatever the votes produce, so a floor often falls in a gap
+    between two of them.  Stopping at the first rung to clear the floor then
+    overshoots by however wide that gap happens to be, and the overshoot is
+    paid for in precision and in cross-seed agreement, because every feature
+    past the real signal is a false positive and false positives do not recur.
+    Measured on two synthetic scenarios with 10 informative features among
+    2000, taking the nearer rung instead raised precision by 0.117 and 0.539,
+    F1 by 0.082 and 0.494, and the cross-seed Kuncheva index by 0.098 and
+    0.501, with recall unchanged at 1.000 throughout: what the overshoot was
+    adding was false positives only.  The second scenario is the severe case,
+    where a floor of 15 was landing on a rung of 57.
+
+    Because rung size only grows as the requirement falls, the nearest rung is
+    always either the first rung at or above the floor or the one immediately
+    stricter than it.  No search is needed, only a comparison.  A tie goes to
+    the rung that MEETS the floor rather than the stricter one: ``min_features``
+    is documented as a minimum, so falling under it needs the overshoot to be
+    strictly worse than the shortfall, not merely equal.  The alternative was
+    measured and would have added 0.100 of precision on one of the two
+    scenarios and nothing on the other, which is not enough to weaken the
+    guarantee on ties.
+
+    The shortfall is bounded by ``MAX_FLOOR_SHORTFALL``: a stricter rung is
+    preferred only when it holds at least half the floor.  Without that bound
+    the same reasoning would return one feature to a caller who asked for
+    fifteen.  A result that stops short this way is flagged
+    ``'floor_nearest'`` rather than passed off as a normal relaxation.
+
+    On data where unanimity already clears the floor this changes nothing, so
+    it does not move the wide real-data layers at all: it only bites where the
+    floor sits above the width of the signal, which is the case the floor was
+    never able to express.
 
     Why there is no starting-point parameter
     ----------------------------------------
@@ -345,14 +471,34 @@ def relax_consensus_intersection(
 
     if floor_used > 0:
         last_mask, last_required = None, start
+        # The strictest rung seen so far that fell SHORT of the floor. It is
+        # the only alternative the landing rule ever has to consider, because
+        # rung size grows monotonically as the requirement falls.
+        short_mask, short_required, short_n = None, start, 0
+        # The smallest shortfall worth accepting to avoid an overshoot.
+        min_short = max(1, int(math.ceil(MAX_FLOOR_SHORTFALL * floor_used)))
         for required in range(start, stop_at - 1, -1):
             mask = np.ones(n_features, dtype=bool)
             for votes in vote_arrays:
                 mask &= (votes >= required)
+            n_here = int(mask.sum())
             last_mask, last_required = mask, required
-            if mask.sum() >= floor_used:
+            if n_here >= floor_used:
+                # The floor is a target. If the stricter rung just above
+                # is closer to it than this one, and is not so short as to be
+                # a different request, take that instead. A tie goes to the
+                # rung that MEETS the floor: going under a documented minimum
+                # needs a positive reason, and an equal distance is not one.
+                # Measured, the tie costs 0.100 of precision on one of the
+                # two synthetic scenarios and nothing on the other.
+                if (short_mask is not None
+                        and short_n >= min_short
+                        and (floor_used - short_n) < (n_here - floor_used)):
+                    return _result(short_mask, short_required,
+                                   'floor_nearest')
                 how = 'consensus' if required == start else 'relaxed'
                 return _result(mask, required, how)
+            short_mask, short_required, short_n = mask, required, n_here
 
         # The agreement floor bound before the feature floor was reached: the
         # caller asked for more features than survive at the level of agreement

@@ -1,0 +1,408 @@
+%==============================================================================
+\chapter{Input Data and Preprocessing}
+%==============================================================================
+
+\section{Supported input formats}
+
+\so{} reads a single table in which one column is the class label and the
+remaining columns are features. The following formats are supported, with the
+format auto-detected from the file extension unless \code{input\_format} is set
+explicitly:
+
+\begin{center}
+\begin{tabular}{@{}lL{7.5cm}@{}}
+\toprule
+\textbf{Format} & \textbf{Extensions} \\
+\midrule
+CSV      & \code{.csv} \\
+TSV      & \code{.tsv}, \code{.txt} \\
+Excel    & \code{.xlsx}, \code{.xls} (sheet via \code{excel\_sheet\_name}) \\
+Parquet  & \code{.parquet}, \code{.pq} \\
+HDF5     & \code{.h5}, \code{.hdf5} (dataset key via \code{hdf5\_key}) \\
+Feather  & \code{.feather} \\
+JSON     & \code{.json} (records orientation) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Set \code{input\_format} explicitly when the extension is missing or
+non-standard. A format the package does not support raises \code{ValueError}
+before the read is attempted; anything a reader itself raises, on a corrupt or
+mislabelled file, is wrapped in a \code{RuntimeError} naming both the path and
+the format attempted.
+
+\section{Required data structure}
+
+\begin{itemize}
+  \item \textbf{Rows} are samples (observations, patients, specimens).
+  \item \textbf{Columns} are features, plus one target column, which may appear
+  anywhere.
+  \item The target column holds class labels, strings or integers. Binary and
+  multiclass problems are both supported; at least two classes are required.
+\end{itemize}
+
+\begin{lstlisting}[style=soshell]
+SampleID,GeneA,GeneB,GeneC,Class
+S001,1.23,0.45,2.11,Control
+S002,0.89,1.67,0.34,Case
+S003,2.01,0.22,1.88,Case
+\end{lstlisting}
+
+A non-numeric identifier such as \code{SampleID} is dropped automatically,
+because only numeric feature columns are retained. A \emph{numeric} identifier
+column would be treated as a feature, so remove it before running.
+
+\section{From raw file to model-ready matrices}
+
+Loading and preparation happen in \code{load\_data}, in a fixed order:
+
+\begin{enumerate}
+  \item \textbf{Load.} The file is read into a pandas DataFrame.
+  \item \textbf{Separate target and features.} The \code{target\_column} is
+  extracted as \(y\); the remaining columns become \(X\). Only numeric feature
+  columns are retained. The feature index is sorted for reproducible ordering.
+  \item \textbf{Handle missing values.} The number of NaNs is counted. If any
+  are present and the chosen algorithm is \code{LR} or \code{SVM} (which cannot
+  accept NaNs), the algorithm is automatically switched to \code{XGB} and a
+  warning is logged regardless of \code{verbose}. For \code{XGB} and \code{RF},
+  NaNs are deliberately preserved so the tree learner can treat missingness as
+  signal. No imputation is ever performed.
+  \item \textbf{Encode labels and split.} Labels are integer-encoded with
+  \code{LabelEncoder}. A single stratified train/test split is created with
+  \code{test\_size} (default \(0.25\)) and \code{random\_seed}.
+  \item \textbf{Choose cross-validation folds.} If \code{cv\_splits} is not set,
+  the fold count is chosen automatically as
+  \[
+  n_{\text{splits}} = \min\bigl(\texttt{max\_cv\_splits},\ \max(\texttt{min\_cv\_splits},\ c_{\min})\bigr),
+  \]
+  where \(c_{\min}\) is the size of the smallest class in the training set. This
+  guarantees every fold can contain at least one sample of every class. A single
+  \code{StratifiedKFold} object is built and shared across the whole pipeline.
+  \item \textbf{Tune the active model.} The chosen algorithm is tuned by
+  randomised search (Chapter~\ref{chap:models}) and the resulting pipeline is
+  cached for reuse.
+\end{enumerate}
+
+\begin{notebox}[Scaling]
+Every model pipeline begins with \code{MinMaxScaler}, which scales each feature
+to \([0,1]\). The scaler is fitted only on the training portion within each
+cross-validation fold, so no information leaks from validation folds or the
+held-out test set into the scaling.
+\end{notebox}
+
+\section{Parallelism and graceful degradation}
+
+\so{} uses every available core by default and needs nothing installed to do so.
+It degrades rather than failing when the machine cannot cooperate: no CUDA GPU
+means XGBoost runs on CPU silently, one usable core means it runs serially, and
+a matrix too small for threading to pay off is fitted on a single thread.
+
+\begin{notebox}[Thread count does not change results]
+A run at \code{n\_jobs=-1} selects exactly the features a run at
+\code{n\_jobs=1} selects, so \code{n\_jobs} is purely a speed-versus-courtesy
+dial. Set it to 1 when you are launching several pipelines concurrently
+yourself. This guarantee required pinning XGBoost to
+\code{tree\_method='exact'}: its default \code{hist} draws subsample rows in a
+thread-order-dependent way, so the same seed produced different trees at
+different thread counts. The pinned method is also several times faster in the
+small-\(n\) regime this package targets.
+\end{notebox}
+
+%==============================================================================
+\chapter{Sample-Size Diagnostics}
+\label{chap:diagnostics}
+%==============================================================================
+
+Before Step 0 runs, \so{} assesses whether the dataset is large enough to
+support reliable feature selection and performance estimation. The assessment
+(\code{assess\_sample\_size\_adequacy}) produces warnings but never halts the
+run: the intent is to make the user aware of statistical limitations, not to
+prevent analysis.
+
+\section{The four signals}
+
+Each signal is flagged \emph{adequate}, \emph{caution}, or \emph{critical}, with
+thresholds drawn from the methodological literature.
+
+\begin{center}
+\begin{tabular}{@{}lL{3.6cm}L{3.6cm}l@{}}
+\toprule
+\textbf{Signal} & \textbf{Critical} & \textbf{Caution} & \textbf{Source} \\
+\midrule
+Absolute count \(n\)        & \(n < 30\)         & \(30 \le n < 100\)      & Varoquaux (2018) \\
+Ratio \(n/p\)               & \(n/p < 0.1\)      & \(0.1 \le n/p < 1.0\)   & Varoquaux (2018) \\
+Samples per class           & any class \(< 10\) & any class 10 to 20      & Figueroa et al.\ (2012) \\
+CV fold reliability         & \(c_{\min} < k\)   & \(k \le c_{\min} < 2k\) & Kohavi (1995) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Here \(c_{\min}\) is the smallest class size and \(k\) is the number of
+cross-validation folds. The overall severity reported is the worst flag across
+all four signals.
+
+\begin{notebox}[Expect warnings in this regime]
+An omics dataset in the regime this package targets will trigger these signals,
+often more than one. That is the point of printing them: they qualify the
+result rather than invalidate it. What they mean in practice is that the
+validation confidence intervals will be wide and the held-out test AUC will
+carry real uncertainty, so read Chapter~\ref{chap:validation} with that in mind.
+\end{notebox}
+
+\section{Per-step propagation}
+
+The \(n/p\) signal is re-evaluated at the start of every step using the current
+feature count. Because feature selection lowers \(p\), a dataset that starts in
+the \emph{caution} band for \(n/p\) may improve to \emph{adequate} as features
+are removed. Warnings are printed only when severity is not \emph{adequate}, and
+\emph{critical} warnings are never suppressed regardless of verbosity.
+
+%==============================================================================
+\chapter{The Pipeline Steps in Detail}
+\label{chap:steps}
+%==============================================================================
+
+This chapter describes each stage: its purpose, the theory behind its method,
+the algorithm as implemented, the per-algorithm specifics, and the files it
+writes.
+
+%------------------------------------------------------------------------------
+\section{Step 0: Reference Evaluation}
+%------------------------------------------------------------------------------
+
+\subsection{Purpose}
+
+Step 0 performs no selection. It establishes the classification AUC baseline on
+the full, unfiltered training set. This baseline is cached and handed to every
+later step, so each step can be judged on whether it preserves performance while
+reducing dimensionality.
+
+\subsection{Method}
+
+A single tuned model (never an ensemble, regardless of
+\code{n\_consensus\_models}) is evaluated by stratified cross-validation on all
+features. Two constraints are deliberate:
+
+\begin{itemize}
+  \item \textbf{Single model.} The reference is one model registered as
+  \code{Ref-<algorithm>} (for example \code{Ref-XGB}), so the baseline is a fair
+  single-model estimate against which single consensus models are compared.
+  \item \textbf{No bootstrap.} The reference uses \code{use\_bootstrap=False}: it
+  must reflect the unmodified training distribution. Bootstrap diversity is
+  reserved for the consensus stages.
+\end{itemize}
+
+The primary metric is the per-fold macro one-vs-rest AUC. Step 0 also assembles
+an out-of-fold probability matrix (one held-out probability estimate per sample),
+used later for plotting and downstream analysis.
+
+\subsection{Outputs}
+
+Step 0 returns the reference result: the mean and standard deviation of the fold
+AUCs, the per-fold AUCs themselves, and the out-of-fold probabilities and
+predictions. When intermediate saving and visualisation are enabled it also
+writes \code{step0\_reference\_boxplots}, \code{step0\_reference\_roc}, and
+\code{step0\_summary.txt}. The box plot of per-fold scores is the reference
+every later step's box plot is drawn against.
+
+%------------------------------------------------------------------------------
+\section{Step 1: Data Cleaning}
+%------------------------------------------------------------------------------
+
+\subsection{Purpose}
+
+Step 1 removes features that are uninformative by construction: those that are
+constant, those with negligible variance, and those that are redundant because
+they duplicate a more informative feature.
+
+\subsection{Method}
+
+The step proceeds in three sub-steps.
+
+\paragraph{1a. Constant removal.} Any feature with at most one distinct value in
+the training set is dropped immediately. Such features carry no information and
+would distort the correlation matrix.
+
+\paragraph{1b/1c. Joint variance and correlation threshold search.} Rather than
+tuning a variance filter and a correlation filter separately, \so{} searches an
+\(11 \times 11\) grid of threshold pairs and selects the pair at which the two
+filters agree most strongly on what to remove.
+
+\begin{itemize}
+  \item The \textbf{variance grid} is 11 evenly spaced values from \(0\) to
+  \code{max\_variance\_threshold}. A feature is dropped if its variance is at or
+  below the threshold.
+  \item The \textbf{correlation grid} is 11 evenly spaced values from
+  \code{min\_correlation\_threshold} to \(1.0\), where a threshold of 1.0 keeps
+  every feature. The correlation matrix is computed once and reused. For each
+  threshold, a greedy pass processes features in descending priority order and,
+  for every pair correlating above the threshold, drops the lower-priority
+  member. This is fully deterministic and independent of column order.
+  \item The \textbf{objective} maximised over the grid is the Jaccard similarity
+  of the two drop sets,
+  \[
+  J(A,B) = \frac{|A \cap B|}{|A \cup B|},
+  \]
+  where \(A\) is the variance drop set and \(B\) is the correlation drop set.
+  Normalising by the union prevents aggressive thresholds from gaming the
+  objective by producing large but incoherent drop sets; it rewards genuine
+  agreement.
+\end{itemize}
+
+\subsection{Class-aware correlation}
+
+Which correlation matrix the filter uses, and which member of a correlated pair
+it keeps, is governed by \code{class\_aware\_correlation} (default \code{True}):
+
+\begin{center}
+\begin{tabular}{@{}lL{4.0cm}L{3.4cm}L{3.0cm}@{}}
+\toprule
+\textbf{Setting} & \textbf{Matrix} & \textbf{Priority} & \textbf{Tie-breaks} \\
+\midrule
+\code{True}  & pooled within-class & correlation ratio \(\eta^2\) & variance, then name \\
+\code{False} & total absolute Pearson & variance & name \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{notebox}[Why class-aware is the default]
+Features carrying the same class signal are mutually correlated \emph{because}
+they are informative. Total correlation cannot distinguish that from redundant
+duplication, so it keeps one carrier and discards the rest. Centring each
+feature on its own class mean removes the between-class covariance, leaving only
+association the label does not explain: genuine duplicates stay correlated after
+centring, co-regulated markers do not. On the synthetic case built to expose
+this, retention of 20 informative features went from 1 of 20 to 20 of 20.
+\end{notebox}
+
+One consequence is worth stating. A feature with no within-class variation, one
+perfectly determined by the label, centres to all zeros and so is never judged
+redundant. That is the intended trade-off rather than an oversight, since such a
+feature is maximally informative. Two identical class-determined probes
+therefore both survive Step 1.
+
+\subsection{Selection and fallback}
+
+The kept set is the intersection of the two best kept masks. If that falls below
+\code{min\_features\_floor} it falls back to the union, and if the union is still
+too small, to the top \code{min\_features\_floor} features by variance.
+
+Step 1 has only two voters, the variance filter and the correlation filter, and
+each casts a single binary vote. Unlike Steps 2 and 3 there are therefore no
+intermediate rungs to relax through: intersection and union are the entire
+ladder. It reports its outcome in the same vocabulary regardless, as
+\code{votes\_required} out of \code{n\_models}\(=2\) with an
+\code{agreement\_label}, so a panel decided here carries the same record as one
+decided later.
+
+\subsection{Outputs}
+
+Step 1 writes the cleaned matrix and the individual drop lists:
+\code{step1\_X\_clean}, \code{step1\_dropped\_by\_constant},
+\code{step1\_dropped\_by\_variance}, \code{step1\_dropped\_by\_correlation},
+\code{step1\_dropped\_by\_consensus} (features both filters flagged),
+\code{step1\_summary.txt}, and the consensus-versus-reference box plot and ROC
+figures. The return dictionary also records the best variance and correlation
+thresholds and the Jaccard score they achieved.
+
+%------------------------------------------------------------------------------
+\section{Step 2: Regularisation}
+%------------------------------------------------------------------------------
+
+\subsection{Purpose}
+
+Step 2 removes features that regularised models can shrink away without losing
+predictive power. It runs an L1-style (sparsity-inducing) pass and an L2-style
+(smoothing) pass in parallel and keeps only features that both passes consider
+informative.
+
+\subsection{Theory}
+
+L1 (Lasso-style) regularisation penalises the sum of absolute weights and drives
+uninformative coefficients exactly to zero, producing sparse solutions. L2
+(Ridge-style) regularisation penalises the sum of squared weights and shrinks
+all coefficients smoothly toward zero, preferentially suppressing small noisy
+weights. Running both means a feature must survive under both a sparsity
+assumption and a smoothing assumption, so the result does not depend on either
+assumption being correct.
+
+\subsection{Per-algorithm implementation}
+
+The abstract L1/L2 distinction is realised differently for each algorithm:
+
+\begin{center}
+\begin{tabular}{@{}lL{4.9cm}L{4.9cm}@{}}
+\toprule
+\textbf{Algorithm} & \textbf{L1 stage} & \textbf{L2 stage} \\
+\midrule
+\code{LR}  & \code{penalty='l1'}, saga, \code{C=0.1} & \code{penalty='l2'}, \code{C=0.1} \\
+\code{XGB} & \code{reg\_alpha=10.0}, \code{reg\_lambda=0.1} & \code{reg\_alpha=0.1}, \code{reg\_lambda=10.0} \\
+\code{RF}  & 50 trees, \code{max\_features='sqrt'}, \code{min\_samples\_leaf=3} & 100 trees, \code{max\_features='log2'}, \code{min\_samples\_leaf=2} \\
+\code{SVM} & \code{LinearSVC}, l1, \code{C=0.1} & \code{LinearSVC}, l2, \code{C=1.0} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For Random Forest, tree sparsity is the L1/L2 analogue: fewer, leafier trees
+concentrate importance (like L1), while more, deeper trees diffuse it (like L2).
+Because the tuned RBF SVM exposes no usable coefficients, a \code{LinearSVC}
+surrogate supplies importances for the SVM case; the tuned RBF SVM is still used
+for all AUC scoring. Importance is extracted as the maximum absolute coefficient
+across classes for linear models, and as the built-in gain or impurity
+importance for XGB and RF. All importances are normalised to \([0,1]\).
+
+\subsection{Selecting by rank, not by value}
+
+Each stage keeps the highest-importance features, with the count set by a binary
+search over the full \([0,1]\) percentile domain (at most 12 evaluations)
+targeting \code{step2\_target\_retention}.
+
+\begin{warnbox}[Why rank and not a percentile of the values]
+Tree importance is exactly zero for every feature never used in a split, and
+that tie mass is 98 to 99.8\% of the array on this package's target data, so
+\code{np.percentile} returns 0.0 across the whole search range and the kept
+count is identical at every point. Selection therefore works on importance
+\emph{rank}, capped at the number of features the model gave a non-zero
+importance to. The cap is what keeps this honest at the other end: a feature the
+model never split on carries no evidence for keeping it, so selection never
+extends into the tied-zero region even when the retention target asks for more.
+When the cap binds, the step logs it and raises a \code{UserWarning} naming the
+target and the closest achievable value.
+\end{warnbox}
+
+\begin{notebox}[\code{step2\_target\_retention} is a fraction of the reachable pool]
+Its default of \code{1.0} keeps the whole reachable pool per stage, where the
+pool is the set of features the stage models actually used. On wide data that
+pool is around 1\% of the input: measured, one XGB stage fit used 21 of 2000
+features and 30 of 10\,000. Because the L1 and L2 stages are then intersected,
+Step 2 as a whole returns fewer. The pool size itself is set by
+\code{step2\_stage\_colsample}, and \emph{lowering} it widens the pool, because
+at colsample 1.0 every tree sees every feature and keeps splitting on the same
+strongest few.
+\end{notebox}
+
+\subsection{Consensus and intersection}
+
+At the chosen ranks, \(m\) independently seeded models vote in each stage (L1
+seeds \code{base + i*200}; L2 seeds \code{base + i*200 + 100}). The final Step 2
+set is the intersection of the two stages, taken at the strongest vote level
+that yields \code{min\_features\_floor} features, by the graduated relaxation of
+Chapter~\ref{chap:concepts}. Rank-averaging over the stage models' mean
+importance is the terminal fallback, reachable only when no feature was selected
+by any replicate in both stages.
+
+\subsection{Terminal or prefilter}
+
+\code{step2\_role} (default \code{"terminal"}) decides what Step 2 is for. As a
+terminal step it makes its own final decision and hands Step 3 a panel that is
+already nearly pure signal. As a \code{"prefilter"} it deliberately keeps more,
+leaving the real cut to Step 3. The prefilter role reaches the same recall as
+the sensitivity switch of Chapter~\ref{chap:params} but takes roughly nine times
+the runtime to do it, which is why it is available rather than default.
+
+\subsection{Outputs}
+
+Step 2 writes \code{step2\_X\_reg\_clean}, \code{step2\_dropped\_features},
+\code{step2\_summary.txt}, and the consensus-versus-reference figures. The return
+dictionary records the best L1 and L2 percentiles, the per-stage selection
+masks, and the achieved agreement.
